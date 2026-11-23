@@ -26,9 +26,10 @@ def handle_checkin_reply(
     event_log: str = DEFAULT_EVENT_LOG,
     projection_path: str = DEFAULT_PROJECTION,
     apply_state: bool = True,
+    source: str | None = None,
 ) -> str:
     """Full v1 path: intake -> projection refresh -> presence merge -> BM receipt."""
-    receipt = ingest(text, event_log=event_log)
+    receipt = ingest(text, event_log=event_log, source=source)
     if receipt["status"] == "rejected":
         return f"DITOLAK — {receipt['reason']}\n{receipt['note']}"
     if receipt["status"] == "duplicate":
@@ -82,7 +83,22 @@ def main(argv: list[str]) -> int:
     if argv[0] in ("--status", "-s"):
         print(handle_status())
         return 0
-    print(handle_checkin_reply(" ".join(argv)))
+    args = list(argv)
+    source: str | None = None
+    while args and args[0].startswith("--"):
+        flag = args.pop(0)
+        if flag in ("--source", "--channel"):
+            if not args:
+                print("DITOLAK — --source perlu nilai (cth --source telegram)")
+                return 1
+            source = args.pop(0)
+            continue
+        print(f"DITOLAK — pilihan tidak dikenali: {flag}")
+        return 1
+    if not args:
+        print("Format: tidur,tenaga,beban — cth 6.5,5,8 (atau 6.5,5 untuk separa)")
+        return 1
+    print(handle_checkin_reply(" ".join(args), source=source))
     return 0
 
 
