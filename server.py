@@ -606,12 +606,21 @@ def _lane_view() -> dict[str, Any]:
         if _os.path.exists(_HUMAN_STATE_PATH):
             with open(_HUMAN_STATE_PATH) as _fh:
                 _hs = json.load(_fh)
-            counts = _hs.get("freshness_counts", {}) or {}
             reported = (_hs.get("evidence_summary", {}) or {}).get("self_reported", 0)
             gen = _hs.get("generated_at_utc")
-            self_lane["age_seconds"] = _age_from_iso(gen)
+            age = _age_from_iso(gen)
+            self_lane["age_seconds"] = age
             self_lane["observed_at"] = gen
-            if counts.get("FRESH", 0) > 0:
+            # The lane status is DERIVED from the age of the reading, never read
+            # from a stored label. `freshness_counts` is a snapshot written at
+            # projection time and never decays, so a 19-hour-old self-report used
+            # to present itself as FRESH forever, and `human_lanes.overall`
+            # inherited that claim. One arithmetic — the same one the health band
+            # uses (_freshness_band_from_age) — so the lane cannot disagree with
+            # the organ about how old the reading is.
+            band = _freshness_band_from_age(age)
+            self_lane["freshness_band"] = band
+            if band == "FRESH":
                 self_lane["status"] = "FRESH"
             elif reported:
                 self_lane["status"] = "NOT_RECENT"
