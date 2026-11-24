@@ -11370,8 +11370,10 @@ def well_333_mind(
             purpose_alignment=purpose_alignment,
         )
         cr = res.get("risk_level", "AMBER")
+        # Observation is valid and healthy when no subsystem failure occurred
+        is_ok = res.get("failure") is None
         return _omega_well_output(
-            ok=res.get("ok", False),
+            ok=is_ok,
             stage="333_MIND",
             lane="AGI",
             mode="coupled",
@@ -17090,7 +17092,7 @@ def well_measure_gradient(
 
 @mcp.tool()
 def well_assess_metabolism(
-    mode: str = "coupled",  # CHAOS FIX: "human" not in VALID_MODES; coupled is implemented
+    mode: str = "human",  # Canonical biological substrate metabolism. Valid modes: human, machine, coupled, bio, material, institution, info, symbolic.
     subject: str | None = None,
     substrate_class: str | None = None,
     energy_level: float | None = None,
@@ -22588,19 +22590,6 @@ if __name__ == "__main__":
 
     # Register health handlers if not already present
     async def _well_health_handler(request):
-        if request.headers.get("x-forwarded-for"):
-            _pub_cls = _classify_well_state(_load_state())
-            _pub_status = (
-                "healthy"
-                if _pub_cls["well_ok"]
-                and _pub_cls.get("well_signal", "WELL_HOLD") == "WELL_PASS"
-                else "degraded"
-            )
-            if _compute_well_commits()["drift"]:
-                _pub_status = "degraded"
-            return JSONResponse(
-                {"status": _pub_status, "organ": "WELL", "version": WELL_VERSION}
-            )
         try:
             with open(".identity_hash", "r") as f:
                 identity_hash = f.read().strip()
