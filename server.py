@@ -13317,6 +13317,37 @@ def well_machine_diagnose(
         verdict = "PROCEED"
         overall = "Machine is healthy -- no issues detected"
 
+    # ── P1 TARGET IDENTITY (well-evidence-honesty/v1 · FI-008 2026-11-25) ───
+    # A diagnosis payload must name the host it describes (two VPSs exist) and
+    # carry a digest of the evidence it was derived from, so one receipt ties to
+    # one machine and one snapshot. Degrades to hostname-only if the canonical
+    # identity frame is absent -- never fabricates an id.
+    try:
+        _state_digest = hashlib.sha256(
+            _json_md.dumps(ms, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+    except Exception:
+        _state_digest = None
+    _ident: dict[str, Any] = {}
+    try:
+        _ident_path = _PathMd("/run/arifos/status.json")
+        if _ident_path.exists():
+            _ident = _json_md.loads(_ident_path.read_text()).get("identity") or {}
+    except Exception:
+        _ident = {}
+    target_block = {
+        "hostname": ms.get("hostname"),
+        "logical_node": _ident.get("logical_node"),
+        "tailscale_name": _ident.get("tailscale_name"),
+        "machine_class": _ident.get("machine_class"),
+        "collector_version": ms.get("collector_version") or ms.get("schema"),
+        "telemetry_timestamp": ms.get("timestamp"),
+        "telemetry_age_seconds": round(age_s, 1),
+        "state_digest": ("sha256:" + _state_digest) if _state_digest else None,
+        "digest_scope": "machine_state.json",
+        "contract": "well-evidence-honesty/v1",
+    }
+
     return _omega_well_output(
         ok=(severity != "RED"),
         stage="M_DIAGNOSE",
@@ -13328,6 +13359,7 @@ def well_machine_diagnose(
             "severity": severity,
             "signal": signal_state,
             "condition": "ADVISORY",
+            "target": target_block,
             "readiness": readiness_block,
             "recovery": recovery_block,
             "metric_coverage": metric_coverage,
