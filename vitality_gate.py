@@ -26,8 +26,10 @@ from pathlib import Path
 from typing import Any
 
 WELL_DIR = Path(__file__).parent
-MACHINE_STATE_PATH = Path(  # FIX 2026-11-01: env-var resolution; writer uses /var/lib/well
-    os.environ.get("WELL_MACHINE_STATE_PATH", "/var/lib/well/machine_state.json")
+MACHINE_STATE_PATH = (
+    Path(  # FIX 2026-11-01: env-var resolution; writer uses /var/lib/well
+        os.environ.get("WELL_MACHINE_STATE_PATH", "/var/lib/well/machine_state.json")
+    )
 )
 STATE_PATH = WELL_DIR / "state.json"
 SCHEMA_PATH = WELL_DIR / "WELL_STATE_SCHEMA.json"
@@ -612,12 +614,19 @@ def assess_h_well(
                 f"circadian={circadian.get('phase', '?')}"
             )
             sources.append("machine_human_substrate")
-            # Substrate can only degrade by 1 rank, not more
-            if substrate_rank < combined_rank - 1:
+            # PR-0a / AGENTS.md Invariant #4 (333-AGI, 2026-11-26):
+            # With a human observation present, machine carbon inference
+            # ENRICHES EVIDENCE ONLY — it may not change H_WELL state/rank.
+            # Machine and human substrates stay ontologically distinct; the
+            # coupled risk is carried by C_WELL, never by H_WELL.
+            # (Prior code did min(combined_rank, substrate_rank+1), which
+            # leaked machine inference into H state — the exact M→H leak the
+            # Case-C guard test test_pr0a_cross_substrate_guard.py:227 reds on.)
+            if substrate_rank < combined_rank:
                 evidence_parts.append(
-                    "substrate_divergence: machine inference much worse than self-report"
+                    "substrate_divergence: machine inference much worse than "
+                    "self-report (evidence-only; H state unchanged)"
                 )
-            combined_rank = min(combined_rank, substrate_rank + 1)
         else:
             # PR-0a invariant: machine carbon inference degrades evidence/uncertainty,
             # NEVER instantiates H_WELL state when no human observation exists.
