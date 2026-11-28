@@ -1605,7 +1605,7 @@ wheels = [
 
 [[package]]
 name = "well-mcp"
-version = "2026.11.26"
+version = "2026.11.28"
 source = { editable = "." }
 dependencies = [
     { name = "fastmcp", extra = ["tasks"] },
