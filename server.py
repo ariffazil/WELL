@@ -16898,7 +16898,55 @@ async def well_classify_substrate(
     actor_id: str = "well-substrate",
     ctx: Context | None = None,
 ) -> dict[str, Any]:
-    """Ω-WELL-01: Substrate classification and boundary sensing."""
+    """Classify a described subject into a substrate class and sense its evaluation boundary.
+
+    Use when: you need to know WHAT a subject is before evaluating it
+    (mode=classification, the default), need a personhood/membrane boundary check
+    (mode=boundary or mode=scan), need the F9 medical-boundary declaration
+    (mode=medical), or must open/assert a WELL governance session (mode=init,
+    assert, bootstrap).
+    Do NOT use when: you want a vitality or readiness verdict (use
+    well_validate_vitality), a dignity/consent critique (use well_guard_dignity),
+    machine health (use well_machine_diagnose), or memory/vault-chain tracing
+    (use well_trace_lineage).
+
+    Behaviour: classification/boundary/scan/medical and mode=assert are read-only
+    analysis. mode=init and mode=bootstrap WRITE: they open a governance session by
+    appending a WELL_SESSION_INIT record to the VAULT999 chain and a row to the
+    local event log -- one new row per call (not idempotent); init mints a fresh
+    session_id unless you pass one. Returns an Omega envelope with a verdict field
+    (SEAL/HOLD/VOID) plus the lane payload; an unrecognised mode returns an
+    error object listing the valid modes -- it never guesses. Classification is
+    keyword matching (word-boundary) over subject+description into classes such as
+    HUMAN_PERSON, HUMAN_BODY_PART, HUMAN_RELATIONAL_DYNAMIC and MATERIAL_OBJECT;
+    input outside the keyword vocabulary falls back to MATERIAL_OBJECT, a
+    limitation of the matcher, not a measurement. W0 mirror doctrine: this tool
+    identifies and routes -- it does not decide worth and grants no authority.
+
+    Args:
+        mode: Lane selector. "classification" | "substrate" | "classify" = substrate
+            classification (default "classification"); "boundary" = classify then
+            boundary check (subject required; verdict HOLD when the boundary is
+            violated); "scan" = classify + boundary in one call; "medical" = F9
+            medical-boundary declaration (educational only; never medical advice);
+            "init" | "assert" | "bootstrap" = session bootstrap -- "assert" is a
+            read-only identity/dependency check, "init" and "bootstrap" write the
+            session record described above. Anything else returns UNKNOWN_MODE.
+        subject: The thing being evaluated, free text (e.g. "rock", "the operator",
+            "couple in a worship dynamic"). Classification input; required for
+            mode=boundary. Not an identity field -- do not place names of
+            non-consenting third parties here.
+        description: Optional extra context merged with subject for keyword
+            classification (e.g. "35-year-old welder with back pain"). Ignored by
+            the init/assert/bootstrap lanes.
+        evaluation_intent: Why the subject is being evaluated (e.g. "vitality",
+            "medical"). Used only by mode=boundary and mode=scan; defaults to
+            "vitality" when omitted. Surfaced back as intent_valid in the envelope.
+        session_id: Session id for init/bootstrap. Omit to have one minted
+            (well-session-<hex>); pass a previous id to continue that session.
+        actor_id: Caller label recorded on session events (default
+            "well-substrate"). Informational only -- it is not authenticated.
+    """
     mode = mode.lower()
     VALID_MODES = [
         "substrate",
@@ -16956,7 +17004,43 @@ def well_trace_lineage(
     ctx: Context | None = None,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Ω-WELL-02: Memory, trend, ledger, and vault chain tracing."""
+    """Trace WELL memory, trends, and vault-chain provenance (read-only lanes).
+
+    Use when: you need recent substrate events (mode=recall), trend aggregates
+    (mode=trend), a combined state+trend+events snapshot (mode=context), or a
+    read-only vault chain-tip preview (mode=chain).
+    Do NOT use when: you need to actually seal or anchor to the vault (that is a
+    write and is NOT reachable from this tool -- this surface never writes), or you
+    want machine health (use well_machine_diagnose) or a vitality verdict (use
+    well_validate_vitality).
+
+    Behaviour: read-only on every reachable lane -- events.jsonl/state.json reads
+    (recall/trend/context) and a forced dry-run anchor preview (chain; reports
+    would_anchor + identity_pass without writing anything). Returns an Omega
+    envelope with a per-lane data payload; mode=recall events are redacted before
+    return. Failure modes: an unknown mode returns an error listing valid values;
+    modes ledger/decision/evidence/memory pass the validation gate but their lanes
+    are not implemented and return verdict=VOID with an explanatory error -- do not
+    rely on them; mode=chain degrades to an error envelope
+    (error=async_in_event_loop) when called inside a running event loop.
+
+    Args:
+        mode: "recall" = last events, redacted (default); "trend" = trend analysis;
+            "context" = state + trend + last 5 events in one payload; "chain" =
+            vault chain-tip dry-run. "ledger", "decision", "evidence", "memory" are
+            accepted at the gate but return verdict=VOID (unimplemented lanes).
+        limit: Max events returned by mode=recall (default 10, count of events).
+            No effect on other modes.
+        lookback_days: Intended event window in days (default 30). Currently NOT
+            applied by the underlying lanes -- it does not filter results.
+        dry_run: Legacy pass-through to the vault lane. The only vault lane
+            reachable here (chain) already forces dry-run, so this has no effect.
+        reason: Legacy pass-through label (default "state_checkpoint"). The chain
+            lane reports its own fixed reason ("chain_tip"); this value is unused.
+        force: Legacy pass-through for vault sealing. Sealing is unreachable from
+            this tool, so this has no effect.
+        actor_id: Caller label for receipts; informational, not authenticated.
+    """
     mode = mode.lower()
     VALID_MODES = [
         "decision",
@@ -17330,15 +17414,86 @@ def well_assess_homeostasis(
     ctx: Context | None = None,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Ω-WELL-06: Assess regulation, stability, and empathic balance under change.
+    """Assess human-substrate homeostasis (sleep, fatigue, readiness) and route it through the C-class matrix.
 
-    When mode="fatigue", accepts biometric overrides to support contrast scenarios
-    and real-time assessment without state.json dependency. Also accepts decision_class
-    to route the homeostasis verdict through the C-class threshold matrix:
+    Use when: you need a sleep-recovery band (mode=sleep), a fatigue assessment
+    (mode=fatigue), a composite readiness read (mode=readiness), the F9 medical
+    boundary for a human-body question (mode=medical_query), an empathy/impact read
+    (mode=empathize), a symbolic+dignity critique (mode=critique; subject required),
+    a dignity check (mode=dignity), an attack-surface red-team read (mode=redteam),
+    or a maruah score (mode=maruah).
+    Do NOT use when: you want machine health (use well_machine_diagnose or
+    well_assess_reliability), a consent/dignity verdict with claim-class gating (use
+    well_guard_dignity), repair prechecks (use well_check_repair), or task readiness
+    for an execution decision (use well_validate_vitality).
+
+    Behaviour: read-only verdict computation over state.json telemetry and your
+    overrides -- no state is modified. Returns an Omega envelope whose data carries a
+    band (OPTIMAL/STABLE/DEGRADED/CRITICAL), a canonical decision_signal plus a
+    legacy verdict kept only for wire compatibility, and a routing_note rendered from
+    the C-class threshold matrix (strictest contributor wins across matrix, telemetry
+    ceiling and live-G ceiling):
       C1/C2 -- proceed unless CRITICAL
       C3     -- proceed if STABLE or better
       C4     -- proceed only if OPTIMAL; DEFER if STABLE; ADVISORY_BLOCK if DEGRADED/CRITICAL
       C5     -- proceed only if OPTIMAL + no chronic fatigue; block otherwise
+    Honesty limits (measured, not aspirational): mode=sleep requires verified body
+    telemetry in state.json and returns status=UNKNOWN with route_signal
+    ADVISORY_BLOCKED when it is absent (parameter overrides do NOT substitute --
+    sleep quality itself is read from state only); mode=fatigue accepts overrides
+    alone and returns status=LIMITED (never OPTIMAL) when neither telemetry nor
+    overrides exist; mode=medical_query always returns HOLD / ADVISORY_BLOCKED under
+    a forced C5 gate -- educational "what a condition IS" context only, never "what
+    to DO" (that needs a licensed human doctor). Modes critique/empathize/dignity/
+    redteam/maruah delegate to the empathy/dignity lane; modes cognitive, stress,
+    vitality and circadian pass the gate but are not implemented downstream and
+    return verdict=VOID. W0 mirror doctrine: these are advisory signals -- WELL
+    reflects, it does not veto, and arifOS alone adjudicates floors.
+
+    Args:
+        mode: See behaviour section. Default "sleep".
+        subject: Who the assessment is about (free text). Required by mode=critique;
+            used by the delegated empathy/dignity lanes and medical_query context.
+        dignity_preservation: 0..1 confidence dignity is preserved; consumed by the
+            delegated critique/dignity/maruah lanes (>=0.5 passes there).
+        coercion_signals: Observed coercion indicators (list of strings); consumed
+            by the delegated critique/dignity/maruah lanes.
+        reductionism_risk: 0..1 risk the framing reduces the person to a thing;
+            >0.7 is treated as high risk in the critique lane.
+        sleep_hours: Override for last night's sleep, hours (0..14 after clamping;
+            target 8.0 with deviation penalised). Used by mode=sleep only, and only
+            when state telemetry is verified.
+        sleep_debt_days: Override for sleep debt, days (clamped 0..14 in sleep mode,
+            0..10 in fatigue mode). Used by modes sleep and fatigue.
+        cognitive_clarity: Override for mental clarity. Accepts a 0..1 scale (auto-
+            detected and multiplied by 10) or a 0..10 scale; clamped to 1..10.
+            Fatigue mode only.
+        decision_fatigue: Override for decision fatigue, 0..10 scale (clamped).
+            Fatigue mode only.
+        stress_load: Override for subjective stress load, 0..10 scale (clamped).
+            Fatigue mode only.
+        hrv_status: Heart-rate-variability status: "low" | "normal" | "high"
+            (default "normal"; anything else is coerced to "normal"). Also passed to
+            the readiness computation.
+        emotional_state: One of irritable | anxious | neutral | calm | elevated
+            (default "neutral"). Off-list values are preserved verbatim and
+            additionally classified (e.g. "tired+driven" maps to an overextension
+            risk class) rather than silently normalised.
+        chronic_fatigue: Whether chronic fatigue is present. Tipped into the C-class
+            matrix -- under C5, true blocks regardless of band.
+        accumulated_session_fatigue: Session fatigue accumulator, 0..10 (clamped).
+            Decays 2 points per hour since the last rest/session timestamp in state
+            when not overridden. Fatigue mode only.
+        readiness_inputs: Composite readiness inputs for mode=readiness, a dict
+            with keys hours_awake, prior_sleep_hours, local_hour, chronotype_shift_h,
+            caffeine_events, sleep_hours_by_night, kss, minutes_on_task, nap_minutes
+            (plus optional observations batch and subject_id for provenance
+            validation). Computed from caller inputs (telemetry_status
+            "computed_from_caller_inputs"), verdict ADVISORY.
+        decision_class: C1..C5 decision class to route the verdict through the
+            matrix above (default "C3"). Invalid string values return an
+            INVALID_DECISION_CLASS error listing the valid classes.
+        actor_id: Caller label for receipts; informational, not authenticated.
     """
     logger.info(
         "well_assess_homeostasis called mode=%s decision_class=%s", mode, decision_class
@@ -18339,7 +18494,52 @@ def well_check_repair(
     ctx: Context | None = None,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Ω-WELL-07: Check repair, recovery, resilience, and forge cycle integrity."""
+    """Check repair readiness and forge-cycle advisories, and match tasks against the bounded repair allowlist.
+
+    Use when: around a repair or forge task you want a precheck verdict
+    (mode=precheck), the current forge execution-mode recommendation (mode=mode), a
+    bandwidth call (mode=bandwidth), to record a pressure sample (mode=pressure) or
+    close a task out with its outcome (mode=closeout) -- optionally matching
+    task_description against the bounded repair allowlist.
+    Do NOT use when: you need human vitality/readiness (use well_validate_vitality),
+    machine diagnostics (use well_machine_diagnose), or concrete fix commands for a
+    known machine issue (use well_machine_recommend).
+
+    Behaviour: modes precheck/mode/bandwidth are read-only advisories. mode=pressure
+    and mode=closeout WRITE: each call updates well state (pressure accumulator /
+    closeout record) and appends a row to the local event log -- repeated calls
+    append repeatedly (not idempotent). Every result is advisory (W0 mirror): a
+    matched repair option still requires arifOS judgment + an A-FORGE lease before
+    any execution, and this tool executes nothing. Repair prechecks never carry a
+    human readiness verdict (any readiness block is stripped to avoid
+    absence-laundering). Returns an Omega envelope with data, plus repair_options +
+    recommendation when task_description matches the allowlist (or a no_match_note,
+    which is a normal answer, not an error) and an allowlist_reference summary
+    (A1 diagnosis / A2 allowlisted / A3 judgment-gated / A4 prohibited bands) when no
+    task_description is given. Unknown modes return verdict=VOID. Note the mode
+    parameter's name collides with mode="mode" (forge-mode recommendation) -- both
+    are real and distinct.
+
+    Args:
+        mode: "precheck" (default) = repair/forge precheck (uses task_description,
+            decision_class); "mode" = recommend current forge execution mode (verdict
+            HOLD when forge_mode is "paused"); "bandwidth" = bandwidth recommendation;
+            "pressure" = record a pressure sample (requires source + intensity);
+            "closeout" = record task closeout (requires task_description + outcome).
+        task_description: Free-text task intent. With mode=precheck it is matched
+            against the bounded repair allowlist; with mode=closeout it names the
+            task being closed. Omit to receive the allowlist summary instead.
+        decision_class: C1..C5 decision class of the planned work (optional); feeds
+            the precheck's execution-mode and human-confirmation advisory.
+        source: Pressure source label for mode=pressure (e.g. "human", "forge").
+            Required together with intensity; mode=pressure returns HOLD if either
+            is missing.
+        intensity: Pressure intensity for mode=pressure (numeric load sample).
+            Required together with source.
+        outcome: What happened, for mode=closeout (e.g. "done", "partial").
+            Required together with task_description for closeout.
+        actor_id: Caller label for receipts; informational, not authenticated.
+    """
     result = well_777_forge(
         mode=mode,
         task_description=task_description,
@@ -18416,7 +18616,52 @@ def well_validate_vitality(
     ctx: Context | None = None,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Ω-WELL-08: Validate vitality, readiness, and NIAT. (Floor compliance removed -- arifOS adjudicates floors.)"""
+    """Validate human vitality and task readiness (readiness, NIAT, decision-class, falsification lanes).
+
+    Use when: you need the operator's biological readiness verdict (mode=readiness),
+    a decision-class fit check for a planned task (mode=classify), a NIAT
+    intent-alignment check (mode=niat; requires intent), a coupled human+machine
+    readiness read (mode=coupled), or an adversarial falsification pass over the task
+    parameters (mode=cabar / mode=falsify).
+    Do NOT use when: you need sleep/fatigue homeostasis bands (use
+    well_assess_homeostasis), machine health (use well_machine_diagnose), or a
+    consent/dignity verdict with claim-class gating (use well_guard_dignity).
+
+    Behaviour: read-only -- nothing is written by any mode. Returns the metabolic
+    envelope around the lane payload, with a vitality-gate mirror of state telemetry
+    attached. cabar/falsify returns a falsification report: contradictions (intent
+    text attempting to bypass consent; decision_class C4 on an irreversible task
+    without a sovereign lease; unauthorised-command language in task_description) and
+    gaps (e.g. empty context) with falsified=true when any are found -- it checks the
+    coherence of the inputs you pass, not facts about the world. Modes readiness/
+    classify/niat/coupled derive verdicts from state.json; with no verified telemetry
+    the lanes report HOLD / insufficient data rather than inventing readiness.
+    Unknown modes return verdict=VOID. (Floor compliance is absent by design --
+    arifOS alone adjudicates constitutional floors.) W0 mirror: readiness signals are
+    advisory; Arif decides.
+
+    Args:
+        mode: "readiness" (default) = operator readiness verdict; "classify" =
+            decision-class fit for task_description (uses decision_class); "niat" =
+            intent-alignment check (requires intent; uses context + reversibility);
+            "coupled" = coupled human+machine readiness; "cabar" | "falsify" =
+            adversarial consistency check over the parameters below.
+        intent: What the task intends to do (free text). Required by mode=niat
+            (returns HOLD without it). In cabar/falsify, scanned for consent-bypass
+            language ("bypass human", "override consent", "unauthorized").
+        context: Active session context. In cabar/falsify an empty context is
+            reported as a gap; in mode=niat it is the alignment context.
+        reversibility: "unknown" (default) | "reversible" | "irreversible" -- whether
+            the task can be undone. In cabar/falsify, "irreversible" combined with
+            decision_class="C4" is flagged as a contradiction (automation without a
+            sovereign lease).
+        task_description: The planned work (free text). Used by mode=classify; in
+            cabar/falsify, scanned for unauthorised-command language ("unauthorized
+            delete", "force override").
+        decision_class: C1..C5 decision class claimed for the task (optional). Used
+            by mode=classify and checked against reversibility in cabar/falsify.
+        actor_id: Caller label for receipts; informational, not authenticated.
+    """
     logger.info("well_validate_vitality called mode=%s", mode)
     if mode in ("cabar", "falsify"):
         contradictions = []
@@ -19025,7 +19270,36 @@ def well_assess_reliability(
     ctx: Context | None = None,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Ω-WELL-10: Assess machine, tool, institution, and operational reliability."""
+    """Assess machine and operational reliability from sensor telemetry (health, vitals, machine lanes).
+
+    Use when: you want a machine-health verdict enriched with evidence-completeness
+    metadata (mode=health, the default), a human+machine vitals snapshot
+    (mode=vitals), or the machine telemetry verdict with full enrichment
+    (mode=machine).
+    Do NOT use when: you want the full VPS diagnostic with per-issue recommendations
+    (use well_machine_diagnose -- the canonical tool for VPS optimisation
+    workflows), concrete fix commands (use well_machine_recommend), or human
+    vitality/readiness (use well_validate_vitality).
+
+    Behaviour: read-only. Reads machine_state.json (cron-collected /proc telemetry,
+    up to ~5 min stale) and state.json; the health and machine lanes are enriched
+    with telemetry_status, evidence_complete and missing_fields so absent evidence is
+    named instead of assumed -- when telemetry is missing the verdict degrades to
+    UNKNOWN/HOLD with the missing fields listed, never inferred from silence.
+    Returns the metabolic envelope around the lane payload. Failure modes: an
+    unrecognised mode returns an error object listing valid values; mode="model"
+    passes the front gate but its lane is unimplemented and returns verdict=VOID.
+    W0 mirror: reliability signals are advisory -- WELL reflects, it does not
+    approve or veto operations.
+
+    Args:
+        mode: "health" (default) = machine telemetry verdict (M-WELL) with
+            enrichment; "vitals" = human_health + machine_health + well_score +
+            floors_violated snapshot; "machine" = machine telemetry verdict plus
+            diagnosis/enrichment block. "model" passes validation but is
+            unimplemented (returns verdict=VOID).
+        actor_id: Caller label for receipts; informational, not authenticated.
+    """
     logger.info("well_assess_reliability called mode=%s", mode)
     mode = mode.lower() if isinstance(mode, str) else mode
     VALID_MODES = ["health", "vitals", "machine", "model"]
@@ -19582,20 +19856,54 @@ def well_guard_dignity(
     ctx: Context | None = None,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Ω-WELL-12: Guard soul, personhood, meaning, and symbolic boundaries.
+    """Guard dignity and personhood around a sentence about a person, and gate whether that sentence may drive a recommendation.
 
-    INTEGRATION (2026-09-19): this tool is BOTH WELL's dignity guard surface AND
-    the REPORT point where a sentence about a person is returned as an
-    assessment that drives a recommendation. The claim-class gate is therefore
-    integrated HERE rather than sitting beside the guard:
+    Use when: you are about to assess or act on a claim about a person and need a
+    consent/dignity risk read (mode=consent, the default), a personhood-membrane
+    boundary check (mode=boundary), or a shadow-risk tier with safe-rephrase hints
+    (mode=shadow).
+    Do NOT use when: you need substrate classification (use well_classify_substrate),
+    human vitality/readiness (use well_validate_vitality), or homeostasis/fatigue
+    bands (use well_assess_homeostasis).
 
-      * the gate CONSUMES this guard's verdict (``assess_dignity_risk``) — it
-        never re-implements it, and a guard tier of HOLD forces the gate closed;
-      * the guard can only ever REMOVE assessment eligibility, never grant it;
-      * the guard's at-risk verdict is NEVER withheld, softened or overridden —
-        a HOLD is a safety output, not an assessment about the person;
-      * ``person_label_assigned`` is always False: only the SENTENCE carries a
-        class, never the human being it is about.
+    Behaviour: read-only -- it analyses the inputs and returns verdicts; no state is
+    changed and nothing is decided (W0 mirror: it does not diagnose, does not judge
+    the person, and does not decide worth). Every mode runs the claim-class gate over
+    the sentence being assessed: declare claim_class (MEASURED | MECHANISM |
+    PATTERN | NARRATIVE | UNCLASSIFIED). An UNDECLARED class (None) fails CLOSED --
+    the sentence is still reported but is not returned as an assessment
+    (assessment_eligible=false). The gate CONSUMES the guard's verdict (mode=shadow's
+    assess_dignity_risk tier; a HOLD tier forces the gate closed) and never
+    re-implements or softens it. The gate can only REMOVE assessment eligibility,
+    never grant it; an at-risk boundary verdict is never withheld or softened (a
+    safety output is not an assessment); person_label_assigned is always false -- the
+    class rides on the sentence, never on the human. An absent
+    dignity_preservation input is reported UNMEASURED, never as "preserved".
+    Returns an observation + signal (consent_clear | consent_at_risk |
+    boundary_intact | boundary_at_risk | assessment_withheld, or the shadow tier)
+    with an uncertainty value and final_authority "Arif". Unknown modes return an
+    error object listing valid modes.
+
+    Args:
+        mode: "consent" (default) = dignity/coercion/reductionism read from the
+            three inputs below; "boundary" = personhood-membrane boundary check for
+            subject (delegates to the boundary lane); "shadow" = dignity shadow-risk
+            tier (violations, notes, safe_rephrase_hint) -- advisory only, not
+            diagnosis.
+        subject: Who the sentence is about (free text; defaults to "Arif"). Used as
+            the boundary-check and gate subject -- not a verified identity.
+        dignity_preservation: 0..1 confidence that dignity is preserved. Below 0.5
+            is flagged dignity_preservation_low; omitted is reported UNMEASURED (the
+            gate passes it conservatively, but the observation never claims it was
+            measured).
+        coercion_signals: Observed coercion indicators (list of strings). Any
+            non-empty list sets coercion risk and flags the count.
+        reductionism_risk: 0..1 risk the framing reduces the person to a thing.
+            Above 0.7 is flagged reductionism_risk_high.
+        claim_class: Explanatory class of the sentence: MEASURED | MECHANISM |
+            PATTERN | NARRATIVE | UNCLASSIFIED. None (default) fails closed as
+            described above. Governs the claim, never the person.
+        actor_id: Caller label for receipts; informational, not authenticated.
     """
     logger.info("well_guard_dignity called mode=%s", mode)
     mode = mode.lower() if isinstance(mode, str) else mode
@@ -20314,30 +20622,39 @@ def well_registry_status(
     actor_id: str | None = None,
     trace_id: str | None = None,
 ) -> dict[str, Any]:
-    """WELL registry truth diagnostic -- blueprint canonical format.
+    """Report WELL tool-registry drift: declared public surface vs registered vs legacy residue.
 
-    Performs live callable tests against all known WELL tool names.
-    Returns structured drift report: intended vs registered vs callable.
+    Use when: you need WELL's self-report of its own tool surface -- counts and
+    names of intended vs registered vs exported tools, the legacy alias map,
+    phantom/missing/unexpected entries, and a REGISTRY_PASS | REGISTRY_DRIFT |
+    MIGRATION_IN_FLIGHT verdict (mode=status is the compact form).
+    Do NOT use when: you want tool behaviour documentation (read the tool
+    definitions themselves), machine health (use well_machine_diagnose), or a
+    callable-execution test (this tool does not provide one, see below).
 
-    This is the WELL_REGISTRY tool from the WELL MCP Constitution blueprint.
-    No WELL is healthy without knowing its own organs.
+    Behaviour: read-only static analysis of the registration surface, computed from
+    the server's registry data (SOMATIC_TOOLS, the public canonical set, the
+    deprecation table and the declared v2 migration window). It does NOT execute the
+    tools it lists: the per-tool "callable" columns are registration-derived and a
+    name is counted REGISTERED without being invoked (the internal safe-call probe
+    is a stub that cannot run async calls from this sync context). Deterministic,
+    cheap, no external I/O. Verdict semantics: REGISTRY_PASS only when the surface
+    is aligned (no phantoms, no dual names, no missing/unexpected public tools, and
+    no deprecated tools still registered); while the declared migration window
+    (epoch/removal dates from the v2 surface, echoed in migration) is open, drift is
+    labelled MIGRATION_IN_FLIGHT instead -- the counts stay exactly as measured.
+    mode="status" returns compact counts + verdict; mode="full" adds the complete
+    name lists. Returns a flat blueprint-format dict (no Omega envelope; authority
+    ADVISORY_ONLY).
 
     Args:
-        mode: "status" = counts + verdict (default). "full" = include dry-call detail.
-
-    Output format matches blueprint specification:
-      - intended_tools: canonical tool count
-      - registered_tools: tools registered with MCP server
-      - callable_tools: tools that pass a safe dry-call
-      - phantom_tools: tools listed but returning Unknown tool
-      - deprecated_callable: legacy wrappers that still work
-      - canonical_callable: primary implementations that work
-      - alias_conflicts: aliases that route to broken targets
-      - verdict: REGISTRY_DRIFT | REGISTRY_PASS | MIGRATION_IN_FLIGHT
-        (MIGRATION_IN_FLIGHT = drift while the v2 removal window declared in
-        `migration` is open -- the counts are unchanged, the label is honest)
-      - migration: {epoch, removal_date, days_to_removal, in_migration_window,
-        target_surface, current_public_surface, legacy_still_registered}
+        mode: "status" (default) = counts + verdict only; "full" = full payload
+            including tool name lists (intended, registered, exported, canonical/
+            deprecated callable, legacy aliases, internal aliases).
+        session_id: Optional caller session id; echoed back in the response for
+            tracing. Not otherwise used.
+        actor_id: Caller label; echoed in the response only.
+        trace_id: Caller trace id; echoed in the response only.
     """
     # ── Safe dry-call arguments for each tool category ──────────────────────
     safe_args: dict[str, dict] = {
@@ -21995,16 +22312,20 @@ _TOOL_ANNOTATIONS: dict[str, dict[str, Any]] = {
     },
     "well_classify_substrate": {
         "title": "Classify Substrate",
-        "readOnlyHint": True,
+        # init/bootstrap lanes write a VAULT999 session record + event-log row,
+        # so the tool as a whole is not read-only (2026-12-01 TDQS truth pass).
+        "readOnlyHint": False,
         "destructiveHint": False,
-        "idempotentHint": True,
+        "idempotentHint": False,
         "openWorldHint": False,
     },
     "well_trace_lineage": {
         "title": "Trace Lineage",
+        # Every reachable lane is a pure read (chain forces dry-run; ledger is
+        # VOID) -- hence idempotent (2026-12-01 TDQS truth pass).
         "readOnlyHint": True,
         "destructiveHint": False,
-        "idempotentHint": False,
+        "idempotentHint": True,
         "openWorldHint": False,
     },
     "well_detect_boundary": {
@@ -22037,9 +22358,11 @@ _TOOL_ANNOTATIONS: dict[str, dict[str, Any]] = {
     },
     "well_check_repair": {
         "title": "Check Repair",
-        "readOnlyHint": True,
+        # mode=pressure / mode=closeout update well state + append event rows,
+        # so the tool as a whole is not read-only (2026-12-01 TDQS truth pass).
+        "readOnlyHint": False,
         "destructiveHint": False,
-        "idempotentHint": True,
+        "idempotentHint": False,
         "openWorldHint": False,
     },
     "well_validate_vitality": {
