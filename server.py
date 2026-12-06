@@ -13187,6 +13187,32 @@ def well_machine_diagnose(
         "memory_some_avg10": pressure.get("memory_some_avg10", 0),
         "memory_full_avg10": pressure.get("memory_full_avg10", 0),
     }
+    _cpu_psi = pressure.get("cpu_some_avg10")
+    if isinstance(_cpu_psi, (int, float)):
+        if _cpu_psi > 40.0:
+            severity = "RED" if severity == "RED" else "AMBER"
+            issues.append(f"CPU PSI contention high: cpu_some_avg10={_cpu_psi:.1f}% (>40%)")
+            recommendations.append(
+                {
+                    "issue": f"CPU PSI some_avg10 at {_cpu_psi:.1f}% (>40% contention threshold)",
+                    "action": "Inspect top CPU consumers (ps -eo pid,pcpu,cmd --sort=-pcpu | head -n 10) and throttle non-critical background jobs",
+                    "blast_radius": "LOW",
+                    "reversible": True,
+                    "route_to": "A-FORGE forge_shell",
+                }
+            )
+        elif _cpu_psi > 25.0:
+            severity = "RED" if severity == "RED" else "AMBER"
+            issues.append(f"CPU PSI elevated: cpu_some_avg10={_cpu_psi:.1f}% (>25%)")
+            recommendations.append(
+                {
+                    "issue": f"CPU PSI some_avg10 at {_cpu_psi:.1f}% (>25% warning threshold)",
+                    "action": "Monitor CPU contention and defer heavy batch jobs until PSI < 20%",
+                    "blast_radius": "LOW",
+                    "reversible": True,
+                    "route_to": "A-FORGE forge_shell",
+                }
+            )
 
     # Services
     service_list = []
