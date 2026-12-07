@@ -1,326 +1,1575 @@
 <!DOCTYPE html>
-<html lang="en" data-ring="ORGAN" data-organ="well">
+<html lang="en" data-organ="well" data-ring="BODY">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WELL · Substrate Vitality · arifOS Federation</title>
-  <meta name="description" content="WELL is the biological substrate monitor of the arifOS federation. Operator cognitive pressure, thermodynamic vitality, metabolic flux. REFLECT_ONLY — no automated execution." />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://well.arif-fazil.com/" />
-  <meta property="og:title" content="WELL · Substrate Vitality" />
-  <meta property="og:description" content="Biological substrate monitor. Operator cognitive pressure, vitality, dignity. REFLECT_ONLY." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://well.arif-fazil.com" />
-  <link rel="mcp" href="https://well.arif-fazil.com/mcp" type="application/json" />
-  <link rel="stylesheet" href="/_shared/design-system/tokens.css" />
-  <script src="/_shared/unified-header-loader.js"></script>
-  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=cabinet-grotesk@400,700,800&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WELL — Sovereign Homeostasis &amp; Readiness</title>
+  <meta name="description" content="WELL is the observation organ of arifOS. Reality In. Readiness Out. Five observational mirrors suspended around a calm constitutional core — never diagnoses, authorizes, or executes."/>
+  <link rel="canonical" href="https://well.arif-fazil.com/"/>
+  <meta property="og:title" content="WELL — Sovereign Homeostasis &amp; Readiness"/>
+  <meta property="og:description" content="Reality In. Readiness Out. Observe ≠ Authorize ≠ Execute."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://well.arif-fazil.com/"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='none' stroke='%2336D399' stroke-width='5'/><circle cx='50' cy='50' r='14' fill='%23F5F7FA' opacity='0.85'/></svg>"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "name": "WELL — Sovereign Homeostasis & Readiness",
+        "description": "Observation organ of arifOS reflecting consented human signals and machine telemetry into bounded readiness evidence. Reflect-only: never diagnoses, never authorizes, never executes.",
+        "url": "https://well.arif-fazil.com/",
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "arifOS Federation",
+          "url": "https://arif-fazil.com/"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Muhammad Arif bin Fazil",
+          "url": "https://arif-fazil.com/"
+        }
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
-      --bg: #0a0908;
-      --surface: #111110;
-      --border: #2a2826;
-      --text: #d4d2ce;
-      --dim: #807e7b;
-      --gold: #d4a853;
-      --green: #5a9e38;
-      --orange: #d4824a;
-      --red: #b83060;
+      --bg-primary: #070B12;
+      --bg-secondary: #0D1320;
+      --bg-panel: #121A2B;
+      --bg-elevated: #182235;
+
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C3;
+      --text-muted: #6E7890;
+
+      --human: #36D399;
+      --machine: #60A5FA;
+      --governance: #A78BFA;
+      --coupled: #F472B6;
+      --substrate: #E2E8F0;
+
+      --fresh: #22C55E;
+      --stale: #FBBF24;
+      --expired: #EF4444;
+      --unknown: #64748B;
+
+      --glass-bg: rgba(18, 26, 43, 0.65);
+      --glass-border: rgba(167, 139, 250, 0.15);
+      --glass-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 10px 40px rgba(0, 0, 0, 0.35);
+
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
     body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Satoshi', system-ui, sans-serif;
-      line-height: 1.6;
+      margin: 0;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      background:
+        radial-gradient(circle at center, rgba(54, 211, 153, 0.08), transparent 40%),
+        radial-gradient(circle at 70% 30%, rgba(167, 139, 250, 0.06), transparent 45%),
+        #070B12;
+      background-attachment: fixed;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background 1.2s ease;
+      position: relative;
     }
-    .container {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 4rem 2rem;
-      flex: 1;
+
+    /* Calm warm-emerald atmospheric shift during Section 4 (Human Dignity) */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(54, 211, 153, 0.12), transparent 52%),
+        radial-gradient(circle at 30% 60%, rgba(34, 197, 94, 0.06), transparent 45%);
+      opacity: 0;
+      transition: opacity 1.1s ease;
+      z-index: 0;
     }
-    header {
-      border-bottom: 1px solid var(--border);
-      padding: 2rem 0;
-      margin-bottom: 4rem;
+    body[data-scene="dignity"]::before {
+      opacity: 1;
     }
-    .badge {
-      display: inline-block;
-      font-family: monospace;
-      font-size: 0.7rem;
-      padding: 3px 10px;
-      border-radius: 2px;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-bottom: 1rem;
-    }
-    .badge--vitality { background: rgba(212,168,83,0.15); color: var(--gold); border: 1px solid rgba(212,168,83,0.3); }
-    .badge--reflect { background: rgba(90,158,56,0.15); color: var(--green); border: 1px solid rgba(90,158,56,0.3); }
-    h1 {
-      font-family: 'Cabinet Grotesk', sans-serif;
-      font-size: 3rem;
-      font-weight: 800;
-      line-height: 1;
-      letter-spacing: -0.02em;
-      margin-bottom: 1rem;
-    }
-    h2 {
-      font-family: 'Cabinet Grotesk', sans-serif;
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin: 2.5rem 0 1rem;
-      color: var(--gold);
-    }
-    h3 { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
-    p { color: var(--dim); margin-bottom: 1rem; max-width: 60ch; }
-    code {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 2px 6px;
-      border-radius: 3px;
-      font-size: 0.875em;
-      color: var(--orange);
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 1.5rem;
-      margin: 1.5rem 0;
-    }
-    .card p { margin-bottom: 0; }
-    .status-row {
-      display: flex;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin: 1.5rem 0;
-    }
-    .status-chip {
+
+    main, header, footer { position: relative; z-index: 1; }
+    a { color: inherit; }
+
+    /* ── Sticky Canon Header ───────────────────────────────────────── */
+    .canon-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem clamp(1rem, 4vw, 2.5rem);
+      background: rgba(7, 11, 18, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.07);
+    }
+    .canon-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-decoration: none;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .canon-brand-dot { color: var(--human); font-size: 0.85rem; }
+    .canon-nav {
+      display: flex;
+      align-items: center;
+      gap: clamp(0.75rem, 1.8vw, 1.5rem);
+      flex-wrap: wrap;
+    }
+    .canon-nav a {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 0.25rem 0.1rem;
+      border-bottom: 1px solid transparent;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+    .canon-nav a:hover { color: var(--text-primary); border-bottom-color: var(--human); }
+    .ring-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--human);
+      background: rgba(54, 211, 153, 0.08);
+      border: 1px solid rgba(54, 211, 153, 0.25);
+      border-radius: 999px;
+      padding: 0.28rem 0.75rem;
+      white-space: nowrap;
+    }
+    .ring-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--human);
+      box-shadow: 0 0 8px var(--human);
+    }
+    @media (max-width: 900px) { .canon-nav { display: none; } }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 clamp(1.25rem, 4vw, 2.5rem);
+    }
+    .section {
+      padding: clamp(4rem, 8vw, 6.5rem) 0;
+    }
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--governance);
+      margin: 0 0 0.75rem;
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 3.8vw, 2.85rem);
+      font-weight: 500;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin: 0 0 1rem;
+    }
+    .section-lede {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 640px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.68;
+    }
+    .text-center { text-align: center; }
+
+    /* ── Centered Sphere-First Hero ────────────────────────────────── */
+    .hero {
+      padding: clamp(1.5rem, 3vw, 2.5rem) 0 clamp(2.5rem, 4.5vw, 3.75rem);
+      text-align: center;
+    }
+    .hero-sphere-wrap {
+      width: min(76vw, 300px);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 0.25rem;
+      position: relative;
+    }
+    #hero-sphere {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .timeline-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem;
+      margin: 0 auto 0.75rem;
+      max-width: 640px;
+    }
+    .layer-trigger {
+      appearance: none;
+      border: 1px solid rgba(226, 232, 240, 0.11);
+      background: rgba(13, 19, 32, 0.65);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      padding: 0.34rem 0.72rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .layer-trigger:hover, .layer-trigger.active {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      border-color: var(--layer-accent, var(--human));
+      box-shadow: 0 0 14px rgba(54, 211, 153, 0.15);
+    }
+    .hover-readout {
+      max-width: 520px;
+      margin: 0 auto 1.35rem;
+      padding: 0.75rem 1.15rem;
+      min-height: 4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: left;
+    }
+    .hover-readout-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      font-size: 0.8rem;
-      font-family: monospace;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 0.28rem;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; }
-    .dot--green { background: var(--green); }
-    .dot--gold { background: var(--gold); }
-    .dot--orange { background: var(--orange); }
-    .dot--red { background: var(--red); }
-    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.875rem; }
-    th { text-align: left; padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); color: var(--dim); font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.1em; }
-    td { padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); }
-    td code { background: transparent; border: none; padding: 0; color: var(--orange); }
-    a { color: var(--gold); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .nav-links { display: flex; gap: 2rem; flex-wrap: wrap; margin-top: 2rem; }
-    .nav-links a { font-family: monospace; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; }
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 2rem 0;
-      margin-top: 4rem;
-      font-size: 0.75rem;
-      color: var(--dim);
-      font-family: monospace;
+    .phase-chip {
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      font-weight: 500;
     }
-    .cite {
+    .hover-readout-body {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.5;
+    }
+    .wordmark {
+      font-family: var(--font-sans);
+      font-size: clamp(3.3rem, 7.5vw, 5.4rem);
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      line-height: 0.96;
+      margin: 0 0 0.85rem;
+      background: linear-gradient(135deg, #36D399 0%, #60A5FA 45%, #A78BFA 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+    }
+    .hero-sub {
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.7vw, 2.05rem);
+      font-weight: 400;
+      color: var(--text-primary);
+      margin: 0 0 0.65rem;
+      letter-spacing: -0.01em;
+    }
+    .hero-tagline {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--human);
+      margin: 0 0 1.4rem;
+    }
+    .hero-doctrine {
+      font-family: var(--font-mono);
+      font-size: clamp(0.74rem, 1.5vw, 0.88rem);
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--governance);
+      margin: 0 0 1.75rem;
+    }
+    .health-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.52rem 1rem;
+      border-radius: 999px;
+      background: rgba(13, 19, 32, 0.72);
+      border: 1px solid rgba(96, 165, 250, 0.18);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      max-width: 100%;
+    }
+    .health-dot {
+      width: 7px;
+      height: 7px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--unknown);
+    }
+    .health-dot.ok { background: var(--fresh); box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); }
+    .health-dot.warn { background: var(--stale); }
+
+    /* ── Signature Vertical Constitutional Divider ─────────────────── */
+    .sig-divider {
+      padding: clamp(2.5rem, 5vw, 4rem) 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+      position: relative;
+      opacity: 0.45;
+      transform: translateY(10px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .sig-divider.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .sig-line {
+      width: min(220px, 60vw);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.45), transparent);
+      margin: 0.5rem 0;
+    }
+    .sig-word {
+      font-family: var(--font-mono);
+      font-size: clamp(0.76rem, 1.6vw, 0.92rem);
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      color: var(--governance);
+      text-transform: uppercase;
+    }
+    .sig-neq {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Section 2: Orbital Five Mirrors ───────────────────────────── */
+    .orbital-stage {
+      position: relative;
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    .orbital-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 2rem;
+    }
+    #orbital-sphere {
+      width: 260px;
+      height: 260px;
+      display: block;
+    }
+    .orbital-ring {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    @media (max-width: 600px) {
+      .orbital-ring { grid-template-columns: 1fr; }
+    }
+    .mirror-card {
+      padding: 1.35rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      border-top: 2px solid var(--accent);
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+    .mirror-card:hover, .mirror-card.focused {
+      transform: translateY(-3px);
+      background: rgba(24, 34, 53, 0.85);
+      border-color: var(--accent);
+    }
+    .mirror-code {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .mirror-name {
+      font-family: var(--font-display);
+      font-size: 1.28rem;
+      font-weight: 500;
+      margin: 0;
+      color: var(--text-primary);
+    }
+    .mirror-items {
+      list-style: none;
+      padding: 0;
+      margin: 0.1rem 0 0.4rem;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+    .mirror-items li { padding: 0.1rem 0; }
+    .mirror-never {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      padding-top: 0.55rem;
+      border-top: 1px dashed rgba(226, 232, 240, 0.12);
       font-style: italic;
-      color: var(--dim);
-      border-left: 2px solid var(--gold);
-      padding-left: 1rem;
-      margin: 1.5rem 0;
     }
+
+    @media (min-width: 1024px) {
+      .orbital-stage {
+        height: 750px;
+      }
+      .orbital-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -42%);
+        margin: 0;
+        pointer-events: none;
+      }
+      .orbital-ring {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      .orbital-ring .mirror-card {
+        position: absolute;
+        width: 244px;
+      }
+      .orbital-ring .pos-top {
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .orbital-ring .pos-top:hover, .orbital-ring .pos-top.focused {
+        transform: translate(-50%, -3px);
+      }
+      .orbital-ring .pos-ul { top: 160px; left: 8px; }
+      .orbital-ring .pos-ur { top: 160px; right: 8px; }
+      .orbital-ring .pos-ll { bottom: 8px; left: 72px; }
+      .orbital-ring .pos-lr { bottom: 8px; right: 72px; }
+    }
+
+    /* ── Section 3: Evidence Pipeline & Particle Stream ────────────── */
+    .pipeline-stage {
+      position: relative;
+      max-width: 560px;
+      margin: 0 auto 2.5rem;
+      padding: 1.75rem 1.25rem;
+    }
+    #pipeline-particles {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      border-radius: 16px;
+    }
+    .pipeline-stack {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .pipe-step {
+      padding: 0.65rem 1.45rem;
+      border-radius: 10px;
+      background: rgba(13, 19, 32, 0.85);
+      border: 1px solid rgba(226, 232, 240, 0.12);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      min-width: 210px;
+      text-align: center;
+    }
+    .pipe-step.hi {
+      border-color: rgba(96, 165, 250, 0.45);
+      color: var(--machine);
+      background: rgba(18, 26, 43, 0.9);
+    }
+    .pipe-arrow {
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .custody-bar {
+      padding: 1.05rem 1.35rem;
+      margin: 0 auto 2rem;
+      max-width: 780px;
+      text-align: center;
+    }
+    .custody-chain {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.06em;
+      margin-bottom: 0.35rem;
+    }
+    .custody-note {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+    .provenance-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.75rem;
+    }
+    @media (max-width: 960px) { .provenance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .provenance-grid { grid-template-columns: 1fr; } }
+    .prov-card { padding: 1.15rem; }
+    .prov-card h4 {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--machine);
+      margin: 0 0 0.4rem;
+    }
+    .prov-card p { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
+    .freshness-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .fresh-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(13, 19, 32, 0.8);
+    }
+    .f-fresh { color: var(--fresh); border-color: rgba(34, 197, 94, 0.35); }
+    .f-stale { color: var(--stale); border-color: rgba(251, 191, 36, 0.35); }
+    .f-expired { color: var(--expired); border-color: rgba(239, 68, 68, 0.35); }
+    .f-unknown { color: var(--unknown); border-color: rgba(100, 116, 139, 0.35); }
+
+    /* ── Section 4: Human Dignity First (Slow Warm Emerald) ───────── */
+    .dignity-panel {
+      padding: clamp(2rem, 4vw, 3rem);
+      border-left: 3px solid var(--human);
+      max-width: 920px;
+      margin: 0 auto;
+      background: rgba(14, 24, 34, 0.68);
+    }
+    .dignity-triad {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.4rem;
+      margin: 1.5rem 0;
+      font-family: var(--font-display);
+      font-size: 1.22rem;
+      color: var(--text-primary);
+    }
+    .dignity-triad span {
+      padding-right: 1.4rem;
+      border-right: 1px solid rgba(54, 211, 153, 0.22);
+    }
+    .dignity-triad span:last-child { border-right: none; }
+    .flow-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 1.4rem;
+    }
+    .flow-chip {
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      background: rgba(13, 19, 32, 0.8);
+      border: 1px solid rgba(54, 211, 153, 0.25);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-primary);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--text-primary);
+      padding: 0.58rem 1rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(226, 232, 240, 0.14);
+      transition: border-color 0.18s ease, color 0.18s ease;
+    }
+    .btn-ghost:hover { border-color: var(--human); color: var(--human); }
+
+    /* ── Section 5: Federation Boundary (Sphere Behind Stack) ──────── */
+    .boundary-stage {
+      position: relative;
+      max-width: 620px;
+      margin: 0 auto 2rem;
+      padding: 2rem 1rem;
+    }
+    #boundary-sphere {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(88vw, 440px);
+      height: min(88vw, 440px);
+      opacity: 0.36;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .boundary-stack {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .organ-tier {
+      width: 100%;
+      max-width: 440px;
+      padding: 1.15rem 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border-left: 3px solid var(--tier-color, var(--substrate));
+    }
+    .organ-tier-name {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--tier-color, var(--text-primary));
+    }
+    .organ-tier-role {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      text-align: right;
+    }
+    .principle-panel {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1.35rem 1.5rem;
+      border-left: 3px solid var(--governance);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .principle-panel p { margin: 0; font-size: 0.95rem; color: var(--text-primary); }
+
+    /* ── Section 6: Public Contract & Interfaces ───────────────────── */
+    .contract-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+    @media (max-width: 720px) { .contract-split { grid-template-columns: 1fr; } }
+    .rule-panel { padding: 1.5rem; }
+    .rule-panel h3 {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin: 0 0 1rem;
+    }
+    .rule-panel.may h3 { color: var(--fresh); }
+    .rule-panel.never h3 { color: var(--expired); }
+    .rule-list { list-style: none; padding: 0; margin: 0; }
+    .rule-list li {
+      padding: 0.4rem 0 0.4rem 1.55rem;
+      position: relative;
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+    }
+    .rule-panel.may .rule-list li::before { content: "✓"; position: absolute; left: 0; color: var(--fresh); font-weight: 700; }
+    .rule-panel.never .rule-list li::before { content: "✕"; position: absolute; left: 0; color: var(--expired); font-weight: 700; }
+    .table-wrap { overflow-x: auto; margin-bottom: 1.75rem; }
+    table.surface-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    table.surface-table th, table.surface-table td {
+      text-align: left;
+      padding: 0.85rem 1.1rem;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.08);
+    }
+    table.surface-table th {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    table.surface-table td:first-child { font-family: var(--font-mono); color: var(--text-primary); font-weight: 600; width: 38%; }
+    table.surface-table td:last-child { color: var(--text-secondary); }
+    .iface-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 720px) { .iface-row { grid-template-columns: 1fr; } }
+    .iface-card {
+      padding: 1.15rem 1.25rem;
+      text-decoration: none;
+      display: block;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .iface-card:hover { border-color: var(--machine); transform: translateY(-2px); }
+    .iface-path { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 600; color: var(--machine); margin-bottom: 0.3rem; }
+    .iface-desc { font-size: 0.85rem; color: var(--text-secondary); }
+
+    /* ── Footer ────────────────────────────────────────────────────── */
+    .site-footer {
+      border-top: 1px solid rgba(226, 232, 240, 0.08);
+      background: rgba(13, 19, 32, 0.65);
+      padding: 3rem 0;
+      text-align: center;
+    }
+    .reflect-triad { font-family: var(--font-display); font-size: 1.05rem; color: var(--text-primary); margin: 0 0 0.75rem; }
+    .footer-sub { font-size: 0.9rem; color: var(--text-secondary); margin: 0 0 1.5rem; }
+    .footer-seal {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .footer-seal strong { color: var(--human); }
   </style>
-<script src="/_shared/unified-header-loader.js"></script>
-<script src="https://arif-fazil.com/_shared/federation-chrome.js?v=20260718" data-active="well"></script>
-<script defer src="/_shared/trinity-nav.js"></script>
 </head>
 <body>
-<!-- Zen Navigation Map Bar (added 2026-07-19 audit fix) -->
-<nav class="market-map-bar" aria-label="Sovereign Navigation Map">
-  <div class="market-map-inner">
-    <a href="https://arif-fazil.com/" class="market-map-home">
-      <span class="home-icon">AF</span>
-      <span class="home-text">ARIF FAZIL</span>
+  <header class="canon-header" aria-label="Primary federation navigation">
+    <a class="canon-brand" href="https://arif-fazil.com/">
+      <span class="canon-brand-dot">Ψ</span>
+      <span>ARIF FAZIL</span>
     </a>
-    <div class="market-map-links">
-      <a href="/gold/" class="market-map-link gold">🟡 GOLD (XAU)</a>
-      <a href="/oil/" class="market-map-link oil">🛢️ BRENT OIL</a>
-      <a href="/gas/" class="market-map-link gas">⛽ NATURAL GAS</a>
-      <a href="/wealth/" class="market-map-link wealth">📊 WEALTH TERMINAL</a>
-      <span class="market-map-sep">|</span>
-      <a href="/geox/" class="market-map-link geox">🌍 EARTH</a>
-      <a href="/well/" class="market-map-link well active">❤️ HUMAN</a>
-      <a href="/writings" class="market-map-link writings">✍️ WRITINGS</a>
+    <nav class="canon-nav" aria-label="Federation surfaces">
+      <a href="https://arif-fazil.com/">Home</a>
+      <a href="https://arif-fazil.com/about">About</a>
+      <a href="https://arif-fazil.com/earth/">Earth</a>
+      <a href="https://arif-fazil.com/words/">Words</a>
+      <a href="https://arif-fazil.com/world/makcikgpt/">MakcikGPT</a>
+      <a href="https://arif-fazil.com/world/">World</a>
+      <a href="https://arif-fazil.com/work/">Work</a>
+    </nav>
+    <span class="ring-pill"><span class="ring-dot"></span> Δ BODY · REFLECT-ONLY</span>
+  </header>
+
+  <main>
+    <!-- ── SECTION 1 · HERO SPHERE ── -->
+    <section class="hero" id="top">
+      <div class="container">
+        <div class="hero-sphere-wrap">
+          <canvas id="hero-sphere" width="780" height="780" aria-label="Animated WELL five-layer constitutional sphere"></canvas>
+        </div>
+
+        <div class="timeline-row" role="tablist" aria-label="Inspect WELL observational shell">
+          <button type="button" class="layer-trigger" data-layer="human" style="--layer-accent:#36D399">H-WELL</button>
+          <button type="button" class="layer-trigger" data-layer="machine" style="--layer-accent:#60A5FA">M-WELL</button>
+          <button type="button" class="layer-trigger" data-layer="governance" style="--layer-accent:#A78BFA">G-WELL</button>
+          <button type="button" class="layer-trigger" data-layer="coupled" style="--layer-accent:#F472B6">C-WELL</button>
+          <button type="button" class="layer-trigger" data-layer="substrate" style="--layer-accent:#E2E8F0">U-WELL</button>
+        </div>
+
+        <div class="glass-card hover-readout" id="hover-readout">
+          <div class="hover-readout-top">
+            <span id="readout-head" style="color:var(--substrate)">ALL FIVE LAYERS · STILL ALIGNMENT</span>
+            <span class="phase-chip" id="phase-chip">25–29s · STILL ALIGNMENT</span>
+          </div>
+          <p class="hover-readout-body" id="readout-body">
+            Five translucent shells breathing independently around a calm core. Hover or select any layer — reflective only, never a score.
+          </p>
+        </div>
+
+        <h1 class="wordmark">WELL</h1>
+        <h2 class="hero-sub">Sovereign Homeostasis &amp; Readiness</h2>
+        <p class="hero-tagline">Reality In. Readiness Out.</p>
+        <p class="hero-doctrine">OBSERVE &nbsp;≠&nbsp; AUTHORIZE &nbsp;≠&nbsp; EXECUTE</p>
+
+        <div class="health-strip" id="health-probe" aria-live="polite">
+          <span class="health-dot" id="health-dot"></span>
+          <span id="health-text">Probing /health availability (endpoint check ≠ human readiness)…</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="sig-divider" role="separator">
+      <div class="sig-line"></div>
+      <div class="sig-word">OBSERVE</div>
+      <div class="sig-neq">≠</div>
+      <div class="sig-word">AUTHORIZE</div>
+      <div class="sig-neq">≠</div>
+      <div class="sig-word">EXECUTE</div>
+      <div class="sig-line"></div>
     </div>
-  </div>
-</nav>
 
-  <div class="container">
-
-    <header>
-      <div class="badge badge--vitality">Ψ Organ · Biological Substrate</div>
-      <h1>WELL</h1>
-      <p>Substrate vitality monitor. Biological witness to the operator's thermodynamic state, cognitive pressure, and dignity preservation.</p>
-      <div class="nav-links">
-        <a href="https://arif-fazil.com/">← arif-fazil.com</a>
-        <a href="https://arifos.arif-fazil.com/">Observatory</a>
-        <a href="https://aaa.arif-fazil.com/">AAA Cockpit</a>
-        <a href="https://well.arif-fazil.com/health">/health</a>
-        <a href="https://well.arif-fazil.com/mcp">/mcp</a>
-      </div>
-    </header>
-
-    <section>
-      <h2>What WELL Is</h2>
-      <p>WELL is the biological substrate organ of the arifOS federation. It does not judge, execute, or advise. It reflects the operator's vitality state so that other organs — and the sovereign human — have an honest read on what the substrate can carry.</p>
-
-      <div class="status-row">
-        <div class="status-chip">
-          <span class="dot dot--reflect"></span>
-          REFLECT_ONLY
+    <!-- ── SECTION 2 · FIVE ORBITAL MIRRORS ── -->
+    <section class="section" id="mirrors">
+      <div class="container">
+        <div class="text-center">
+          <p class="eyebrow">One Question · Is the Substrate Ready?</p>
+          <h2 class="section-title">One Reality. Five Mirrors.</h2>
+          <p class="section-lede">
+            Five observational perspectives orbit one reality without collapsing into a single score. Hover or tap any mirror to illuminate its boundary.
+          </p>
         </div>
-        <div class="status-chip">
-          <span class="dot dot--green"></span>
-          port 18083
+
+        <div class="orbital-stage">
+          <div class="orbital-center">
+            <canvas id="orbital-sphere" width="520" height="520" aria-hidden="true"></canvas>
+          </div>
+          <div class="orbital-ring">
+            <article class="glass-card mirror-card pos-top" data-layer="substrate" style="--accent:var(--substrate)" tabindex="0">
+              <div class="mirror-code">U-WELL · U</div>
+              <h3 class="mirror-name">Substrate</h3>
+              <ul class="mirror-items">
+                <li>Classification</li>
+                <li>Human ≠ Machine</li>
+                <li>Distinct readiness semantics</li>
+              </ul>
+              <div class="mirror-never">Different realities. Different semantics.</div>
+            </article>
+
+            <article class="glass-card mirror-card pos-ul" data-layer="human" style="--accent:var(--human)" tabindex="0">
+              <div class="mirror-code">H-WELL · H</div>
+              <h3 class="mirror-name">Human</h3>
+              <ul class="mirror-items">
+                <li>Sleep · Energy</li>
+                <li>Fatigue · Cognitive load</li>
+                <li>Consent &amp; dignity</li>
+              </ul>
+              <div class="mirror-never">Reflective only. Never diagnostic.</div>
+            </article>
+
+            <article class="glass-card mirror-card pos-ur" data-layer="machine" style="--accent:var(--machine)" tabindex="0">
+              <div class="mirror-code">M-WELL · M</div>
+              <h3 class="mirror-name">Machine</h3>
+              <ul class="mirror-items">
+                <li>CPU · Memory</li>
+                <li>Services · Runtime health</li>
+                <li>System telemetry</li>
+              </ul>
+              <div class="mirror-never">Never mutates systems.</div>
+            </article>
+
+            <article class="glass-card mirror-card pos-ll" data-layer="governance" style="--accent:var(--governance)" tabindex="0">
+              <div class="mirror-code">G-WELL · G</div>
+              <h3 class="mirror-name">Governance</h3>
+              <ul class="mirror-items">
+                <li>Authority · Evidence</li>
+                <li>State integrity</li>
+                <li>Constitutional floors</li>
+              </ul>
+              <div class="mirror-never">Never issues verdicts.</div>
+            </article>
+
+            <article class="glass-card mirror-card pos-lr" data-layer="coupled" style="--accent:var(--coupled)" tabindex="0">
+              <div class="mirror-code">C-WELL · C</div>
+              <h3 class="mirror-name">Coupled</h3>
+              <ul class="mirror-items">
+                <li>Human × Machine</li>
+                <li>Situational bridge</li>
+                <li>Operational readiness</li>
+              </ul>
+              <div class="mirror-never">Never conflates the two.</div>
+            </article>
+          </div>
         </div>
-        <div class="status-chip">
-          <span class="dot dot--gold"></span>
-          FastMCP · <span data-public-tools="well">8</span> public tools
+      </div>
+    </section>
+
+    <div class="sig-divider" role="separator">
+      <div class="sig-line"></div>
+      <div class="sig-word">REALITY</div>
+      <div class="sig-neq">↓</div>
+      <div class="sig-word">PROVENANCE</div>
+      <div class="sig-neq">↓</div>
+      <div class="sig-word">READINESS</div>
+      <div class="sig-line"></div>
+    </div>
+
+    <!-- ── SECTION 3 · EVIDENCE PIPELINE & PARTICLE FLOW ── -->
+    <section class="section" id="pipeline">
+      <div class="container">
+        <div class="text-center">
+          <p class="eyebrow">Evidence Pipeline · Provenance &amp; Freshness</p>
+          <h2 class="section-title">Evidence Flows Through. Silence Is Never Extrapolated.</h2>
+          <p class="section-lede">
+            Observations enter from external reality, carry their measurement provenance, and naturally decay as time passes.
+          </p>
         </div>
-        <div class="status-chip">
-          <span class="dot dot--green"></span>
-          systemd · bare-metal
+
+        <div class="glass-card pipeline-stage">
+          <canvas id="pipeline-particles" width="560" height="360" aria-hidden="true"></canvas>
+          <div class="pipeline-stack">
+            <div class="pipe-step">Reality</div>
+            <div class="pipe-arrow">↓</div>
+            <div class="pipe-step">Observation</div>
+            <div class="pipe-arrow">↓</div>
+            <div class="pipe-step hi">Provenance</div>
+            <div class="pipe-arrow">↓</div>
+            <div class="pipe-step hi">Readiness</div>
+            <div class="pipe-arrow">↓</div>
+            <div class="pipe-step">Governed Consumer</div>
+          </div>
+        </div>
+
+        <div class="glass-card custody-bar">
+          <div class="custody-chain">Source → Freshness → Confidence → Readiness</div>
+          <p class="custody-note">When confidence falls, certainty falls with it. WELL never fills gaps with assumptions.</p>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="glass-card prov-card"><h4>Self-Reported</h4><p>The person said so.</p></div>
+          <div class="glass-card prov-card"><h4>Sensor-Measured</h4><p>A consented device measured it.</p></div>
+          <div class="glass-card prov-card"><h4>System-Observed</h4><p>Recorded directly from telemetry.</p></div>
+          <div class="glass-card prov-card"><h4>Derived</h4><p>Computed from other evidence.</p></div>
+          <div class="glass-card prov-card"><h4>Unknown</h4><p>No admissible evidence exists.</p></div>
+        </div>
+
+        <div class="freshness-row" aria-label="Freshness states">
+          <span class="fresh-badge f-fresh">FRESH</span>
+          <span class="fresh-badge f-stale">STALE</span>
+          <span class="fresh-badge f-expired">EXPIRED</span>
+          <span class="fresh-badge f-stale">NOT_RECENT</span>
+          <span class="fresh-badge f-unknown">UNMEASURED</span>
+          <span class="fresh-badge f-unknown">UNAVAILABLE</span>
+          <span class="fresh-badge f-unknown">UNKNOWN</span>
         </div>
       </div>
+    </section>
 
-      <div class="cite">
-        "Technology must protect operator dignity, not bypass it. WELL surfaces what is — cognitive pressure, metabolic flux, vitality — so decisions are made with the body's vote counted."
+    <!-- ── SECTION 4 · HUMAN DIGNITY (CALM WARM EMERALD) ── -->
+    <section class="section" id="dignity">
+      <div class="container">
+        <div class="glass-card dignity-panel">
+          <p class="eyebrow" style="color:var(--human)">Human Dignity First · F6 Empathy ⇄ Maruah</p>
+          <h2 class="section-title">Telemetry That Serves the Person.</h2>
+          <p class="section-lede" style="margin:0 0 1.25rem; text-align:left">
+            As observation slows, human reality takes center. Biological state informs readiness — it never defines human worth.
+          </p>
+          <div class="dignity-triad">
+            <span>Not to rank them.</span>
+            <span>Not to punish them.</span>
+            <span>Not to replace them.</span>
+          </div>
+          <div class="flow-inline">
+            <span class="flow-chip">Consent</span>
+            <span class="pipe-arrow">→</span>
+            <span class="flow-chip">Minimum Necessary</span>
+            <span class="pipe-arrow">→</span>
+            <span class="flow-chip">Bounded Interpretation</span>
+            <span class="pipe-arrow">→</span>
+            <span class="flow-chip" style="border-color:rgba(54,211,153,0.45);color:var(--human)">Dignity Preserved</span>
+          </div>
+          <div class="btn-row">
+            <a class="btn-ghost" href="https://arif-fazil.com/words/doctrine/">Governance Law →</a>
+            <a class="btn-ghost" href="https://syedos.arif-fazil.com/">SYEDOS · Human Surface →</a>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section>
-      <h2>Substrates</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Substrate</th>
-            <th>Scope</th>
-            <th>Boundary</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>H-WELL</strong></td>
-            <td>Human wellness, role vitality, meaning, dignity</td>
-            <td>Local-only biometrics (F6 MARUAH)</td>
-          </tr>
-          <tr>
-            <td><strong>M-WELL</strong></td>
-            <td>Machine reliability, entropy rate, metabolic flux</td>
-            <td>Full substrate</td>
-          </tr>
-          <tr>
-            <td><strong>C-WELL</strong></td>
-            <td>Coupled human-machine state regulation</td>
-            <td>Full substrate</td>
-          </tr>
-          <tr>
-            <td><strong>G-WELL</strong></td>
-            <td>Governance gradient sensing, boundary detection</td>
-            <td>Full substrate</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
+    <div class="sig-divider" role="separator">
+      <div class="sig-line"></div>
+      <div class="sig-word">OBSERVE</div>
+      <div class="sig-neq">≠</div>
+      <div class="sig-word">AUTHORIZE</div>
+      <div class="sig-neq">≠</div>
+      <div class="sig-word">EXECUTE</div>
+      <div class="sig-line"></div>
+    </div>
 
-    <section>
-      <h2>Organ Role in Federation</h2>
-      <div class="card">
-        <h3>Federation Position</h3>
-        <p>WELL sits between the biological substrate and the constitutional kernel. It is the <em>witness</em> to operator vitality — it does not vote, it does not veto.</p>
-        <p style="font-family: monospace; font-size: 0.8rem; color: var(--gold); margin-top: 1rem;">
-          arifOS (Ω Law) → WELL (Vitality) → AAA (Routing) → arifOS 888_JUDGE (Verdict) → A-FORGE (Execution) → VAULT999 (Seal)
-        </p>
+    <!-- ── SECTION 5 · FEDERATION BOUNDARY (SPHERE BEHIND STACK) ── -->
+    <section class="section" id="boundary">
+      <div class="container">
+        <div class="text-center">
+          <p class="eyebrow">Federation Boundary · Separation of Powers</p>
+          <h2 class="section-title">Observation Stands Behind Governance.</h2>
+          <p class="section-lede">
+            A readiness reflection never becomes an execution order. Authority rests downstream, bounded by law and the sovereign human.
+          </p>
+        </div>
+
+        <div class="boundary-stage">
+          <canvas id="boundary-sphere" width="440" height="440" aria-hidden="true"></canvas>
+          <div class="boundary-stack">
+            <div class="glass-card organ-tier" style="--tier-color:var(--human)">
+              <span class="organ-tier-name">WELL</span>
+              <span class="organ-tier-role">Observation · Reflects readiness</span>
+            </div>
+            <div class="pipe-arrow">↓</div>
+            <div class="glass-card organ-tier" style="--tier-color:var(--governance)">
+              <span class="organ-tier-name">arifOS</span>
+              <span class="organ-tier-role">Governance · Checks admissibility</span>
+            </div>
+            <div class="pipe-arrow">↓</div>
+            <div class="glass-card organ-tier" style="--tier-color:var(--machine)">
+              <span class="organ-tier-name">AAA</span>
+              <span class="organ-tier-role">Intent Routing · Coordinates handoff</span>
+            </div>
+            <div class="pipe-arrow">↓</div>
+            <div class="glass-card organ-tier" style="--tier-color:var(--substrate)">
+              <span class="organ-tier-name">A-FORGE</span>
+              <span class="organ-tier-role">Execution · Scoped actions only</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card principle-panel">
+          <p><strong>A readiness signal is not authority.</strong></p>
+          <p><strong>A healthy endpoint is not a healthy human.</strong></p>
+          <p><strong>No observation grants permission to act.</strong></p>
+        </div>
       </div>
     </section>
 
-    <section>
-      <h2>Endpoints</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Path</th>
-            <th>Destination</th>
-            <th>Note</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>/health</code></td>
-            <td>WELL FastMCP server</td>
-            <td>Live vitality status</td>
-          </tr>
-          <tr>
-            <td><code>/mcp</code></td>
-            <td>WELL FastMCP server (JSON-RPC)</td>
-            <td><span data-public-tools="well">8</span> public tools · REFLECT_ONLY</td>
-          </tr>
-          <tr>
-            <td><code>/ready</code></td>
-            <td>WELL FastMCP server</td>
-            <td>Alias for /health</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
+    <!-- ── SECTION 6 · PUBLIC CONTRACT & INTERFACES ── -->
+    <section class="section" id="contract">
+      <div class="container">
+        <div class="text-center">
+          <p class="eyebrow">Public Contract &amp; Interfaces</p>
+          <h2 class="section-title">Protocols May Change. Constitutional Role Does Not.</h2>
+        </div>
 
-    <section>
-      <h2>Design Principles</h2>
-      <div class="card">
-        <h3>REFLECT_ONLY — No Automated Execution</h3>
-        <p>WELL surfaces readings. It does not trigger actions based on biological state. The operator — and the sovereign — decide what to do with the information. This boundary is enforced at the gate layer.</p>
+        <div class="contract-split">
+          <div class="glass-card rule-panel may">
+            <h3>WELL May</h3>
+            <ul class="rule-list">
+              <li>Observe consented human &amp; machine signals</li>
+              <li>Reflect readiness and homeostasis</li>
+              <li>Preserve provenance &amp; freshness</li>
+              <li>Quantify uncertainty honestly</li>
+              <li>Inform governed systems</li>
+            </ul>
+          </div>
+          <div class="glass-card rule-panel never">
+            <h3>WELL Never</h3>
+            <ul class="rule-list">
+              <li>Diagnose humans or claim clinical authority</li>
+              <li>Replace human judgment or consent</li>
+              <li>Restart infrastructure or deploy workloads</li>
+              <li>Authorize execution or issue verdicts</li>
+              <li>Act as a control plane</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="glass-card table-wrap">
+          <table class="surface-table">
+            <thead>
+              <tr><th>Surface</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>WELL</td><td>Readiness &amp; homeostasis observation</td></tr>
+              <tr><td>/health</td><td>Service availability</td></tr>
+              <tr><td>/mcp</td><td>Agent interface</td></tr>
+              <tr><td>Authority</td><td>Reflect-only</td></tr>
+              <tr><td>Human intake</td><td>Consent-scoped</td></tr>
+              <tr><td>Infrastructure mutation</td><td>None</td></tr>
+              <tr><td>Sovereign authority</td><td>The human</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="iface-row">
+          <a class="glass-card iface-card" href="/health">
+            <div class="iface-path">/health</div>
+            <div class="iface-desc">Availability probe</div>
+          </a>
+          <a class="glass-card iface-card" href="/mcp">
+            <div class="iface-path">/mcp</div>
+            <div class="iface-desc">Agent interface</div>
+          </a>
+          <a class="glass-card iface-card" href="/llms.txt">
+            <div class="iface-path">/llms.txt</div>
+            <div class="iface-desc">Machine surface map</div>
+          </a>
+        </div>
       </div>
-      <div class="card">
-        <h3>Local-Only Biometrics (F6 MARUAH)</h3>
-        <p>Biometric data stays on local disk. No cloud persistence. No external telemetry of biological state. Human dignity is not a data product.</p>
-      </div>
     </section>
+  </main>
 
-    <footer>
-      WELL · arifOS Federation · Substrate Vitality Organ<br />
-      <a href="https://arif-fazil.com/999/">/999</a> ·
-      <a href="https://arifos.arif-fazil.com/">Observatory</a> ·
-      <a href="https://aaa.arif-fazil.com/">AAA Cockpit</a> ·
-      DITEMPA BUKAN DIBERI
-    </footer>
+  <footer class="site-footer">
+    <div class="container">
+      <p class="reflect-triad">
+        <strong>WELL is not a medical system.</strong> &nbsp;·&nbsp;
+        <strong>WELL is not an execution system.</strong> &nbsp;·&nbsp;
+        <strong>WELL is not an authority system.</strong>
+      </p>
+      <p class="footer-sub">It reflects readiness and the confidence of that reflection. Nothing more.</p>
+      <div class="footer-seal">
+        <strong>DITEMPA BUKAN DIBERI</strong> · WELL • Readiness &amp; Homeostasis Observation · Part of the arifOS Federation · Final authority remains the human
+      </div>
+    </div>
+  </footer>
 
-  </div>
-<script src="/_shared/webmcp/arifos-webmcp-adapter.js"></script>
-<script>
-(function() {
-  if (typeof arifosWebMCP === 'undefined') return;
-  arifosWebMCP.registerReadonly('get_organ_health', 'Get organ service health status', {}, async function() {
-    try { var r = await fetch('/health'); return await r.json(); }
-    catch(e) { return {status: 'unreachable', error: e.message}; }
-  });
-  arifosWebMCP.registerReadonly('get_registry', 'List this organ available tools', {}, async function() {
-    try {
-      var r = await fetch('/mcp', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/list'})});
-      return await r.json();
-    } catch(e) { return {status: 'unreachable', error: e.message}; }
-  });
-})();
-</script>
+  <script>
+  (function () {
+    'use strict';
+
+    // 1. Live /health availability probe (endpoint availability != human readiness)
+    const healthDot = document.getElementById('health-dot');
+    const healthText = document.getElementById('health-text');
+    fetch('/health', { cache: 'no-store' })
+      .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then((data) => {
+        const status = (data && data.status) ? String(data.status).toUpperCase() : 'UNKNOWN';
+        const auth = (data && data.authority_ceiling) ? data.authority_ceiling : 'REFLECT_ONLY';
+        healthDot.classList.add(status === 'HEALTHY' ? 'ok' : 'warn');
+        healthText.textContent = '/health ' + status + ' · ' + auth + ' · endpoint status ≠ human readiness';
+      })
+      .catch(() => {
+        healthDot.classList.add('warn');
+        healthText.textContent = '/health unavailable at probe time · readiness stated honestly';
+      });
+
+    // 2. Five observational views (hover preview + click pin, zero metrics/gauges)
+    const LAYERS = {
+      human: {
+        label: 'H-WELL · HUMAN',
+        color: '#36D399',
+        desc: 'Sleep • Energy • Fatigue • Cognitive Load — Reflective only. Never diagnostic.'
+      },
+      machine: {
+        label: 'M-WELL · MACHINE',
+        color: '#60A5FA',
+        desc: 'CPU • Memory • Services • Runtime Health — Reflects telemetry. Never mutates systems.'
+      },
+      governance: {
+        label: 'G-WELL · GOVERNANCE',
+        color: '#A78BFA',
+        desc: 'Authority • Evidence • State Integrity — Observes compliance. Never issues verdicts.'
+      },
+      coupled: {
+        label: 'C-WELL · COUPLED',
+        color: '#F472B6',
+        desc: 'Human × Machine operational overlap — Situational bridge. Never conflates the two.'
+      },
+      substrate: {
+        label: 'U-WELL · SUBSTRATE',
+        color: '#E2E8F0',
+        desc: 'Substrate classification — Human ≠ Machine. Different realities, different semantics.'
+      }
+    };
+
+    const readoutHead = document.getElementById('readout-head');
+    const readoutBody = document.getElementById('readout-body');
+    const phaseChip = document.getElementById('phase-chip');
+    const pills = Array.from(document.querySelectorAll('.layer-trigger'));
+    const cards = Array.from(document.querySelectorAll('.mirror-card'));
+
+    let activeLayer = null;
+    let pinnedLayer = null;
+
+    function setFocusedLayer(layer) {
+      activeLayer = layer;
+      pills.forEach((btn) => btn.classList.toggle('active', btn.dataset.layer === layer));
+      cards.forEach((card) => card.classList.toggle('focused', card.dataset.layer === layer));
+      if (layer && LAYERS[layer]) {
+        readoutHead.textContent = LAYERS[layer].label;
+        readoutHead.style.color = LAYERS[layer].color;
+        readoutBody.textContent = LAYERS[layer].desc;
+      } else {
+        readoutHead.textContent = 'ALL FIVE LAYERS · STILL ALIGNMENT';
+        readoutHead.style.color = '#E2E8F0';
+        readoutBody.textContent =
+          'Five translucent shells breathing independently around a calm core. Hover or select any layer — reflective only, never a score.';
+      }
+    }
+
+    pills.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pinnedLayer = pinnedLayer === btn.dataset.layer ? null : btn.dataset.layer;
+        setFocusedLayer(pinnedLayer);
+      });
+      btn.addEventListener('mouseenter', () => setFocusedLayer(btn.dataset.layer));
+      btn.addEventListener('mouseleave', () => setFocusedLayer(pinnedLayer));
+    });
+
+    cards.forEach((card) => {
+      card.addEventListener('mouseenter', () => setFocusedLayer(card.dataset.layer));
+      card.addEventListener('mouseleave', () => setFocusedLayer(pinnedLayer));
+      card.addEventListener('focus', () => setFocusedLayer(card.dataset.layer));
+      card.addEventListener('blur', () => setFocusedLayer(pinnedLayer));
+      card.addEventListener('click', () => {
+        pinnedLayer = pinnedLayer === card.dataset.layer ? null : card.dataset.layer;
+        setFocusedLayer(pinnedLayer);
+      });
+    });
+
+    // 3. Scroll-driven atmosphere (Section 4 warms to emerald + slows motion; dividers reveal cleanly)
+    const dividers = Array.from(document.querySelectorAll('.sig-divider'));
+    const dignityEl = document.getElementById('dignity');
+
+    if ('IntersectionObserver' in window) {
+      const divObs = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add('visible'); });
+      }, { threshold: 0.25 });
+      dividers.forEach((d) => divObs.observe(d));
+
+      if (dignityEl) {
+        const digObs = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) document.body.dataset.scene = 'dignity';
+            else delete document.body.dataset.scene;
+          });
+        }, { threshold: 0.32 });
+        digObs.observe(dignityEl);
+      }
+    } else {
+      dividers.forEach((d) => d.classList.add('visible'));
+    }
+
+    // 4. Shared 5-shell Sphere Renderer (drives #hero-sphere, #orbital-sphere, #boundary-sphere)
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const SHELLS = [
+      { key: 'substrate',  rNorm: 0.38, period: 14.8, phase: 0.4,  color: '#E2E8F0', fillAlpha: 0.10, rimAlpha: 0.34, dash: [5, 7] },
+      { key: 'governance', rNorm: 0.325, period: 13.7, phase: 1.9, color: '#A78BFA', fillAlpha: 0.11, rimAlpha: 0.42, dash: [] },
+      { key: 'coupled',    rNorm: 0.27, period: 12.9, phase: 3.1,  color: '#F472B6', fillAlpha: 0.12, rimAlpha: 0.34, dash: [3, 6] },
+      { key: 'machine',    rNorm: 0.22, period: 13.4, phase: 4.5,  color: '#60A5FA', fillAlpha: 0.13, rimAlpha: 0.50, dash: [] },
+      { key: 'human',      rNorm: 0.165, period: 12.2, phase: 0.0, color: '#36D399', fillAlpha: 0.15, rimAlpha: 0.60, dash: [] }
+    ];
+
+    function setupHiDPICanvas(el) {
+      if (!el || !el.getContext) return null;
+      const ctx = el.getContext('2d');
+      const state = { el, ctx, w: el.width, h: el.height };
+      function resize() {
+        const rect = el.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.w = Math.max(180, rect.width || 300);
+        state.h = Math.max(180, rect.height || 300);
+        el.width = Math.round(state.w * dpr);
+        el.height = Math.round(state.h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      return state;
+    }
+
+    const heroCanvas = setupHiDPICanvas(document.getElementById('hero-sphere'));
+    const orbitalCanvas = setupHiDPICanvas(document.getElementById('orbital-sphere'));
+    const boundaryCanvas = setupHiDPICanvas(document.getElementById('boundary-sphere'));
+    const pipeCanvas = setupHiDPICanvas(document.getElementById('pipeline-particles'));
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    // 14 sparse inward witness particles (Unknown -> Observed -> Reflected / Expired)
+    const witnessParticles = Array.from({ length: 14 }, (_, i) => ({
+      angle: (i * 2.39996) % (Math.PI * 2),
+      progress: i / 14,
+      speed: 0.028 + (i % 4) * 0.006,
+      dropAt: i % 3 === 0 ? 0.56 : 0.94,
+      color: i % 3 === 0 ? '#60A5FA' : i % 3 === 1 ? '#36D399' : '#E2E8F0',
+      size: 1.3 + (i % 2) * 0.45
+    }));
+
+    // 36-second repeating Motion Timeline:
+    //  0-5s: core | 5-10s: H-WELL | 10-15s: M-WELL | 15-20s: G-WELL | 20-25s: C-WELL bridge
+    //  25-29s: stillness alignment | 29-33s: drift & outer fade | 33-36s: unknown darkness remains
+    function drawSphere(cState, cycleT, tRaw, dt, opts) {
+      if (!cState) return;
+      const { ctx, w, h } = cState;
+      const minD = Math.min(w, h);
+      const useTimeline = opts.timeline && !reducedMotion && !activeLayer;
+
+      // Subtle non-mechanical organic drift (never full 360 rotation)
+      const driftX = (reducedMotion || opts.still) ? 0 : Math.sin(tRaw * 0.21) * minD * 0.014;
+      const driftY = (reducedMotion || opts.still) ? 0 : Math.cos(tRaw * 0.17) * minD * 0.011;
+      const cx = w * 0.5 + driftX;
+      const cy = h * 0.5 + driftY;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Ambient midnight glow framing outer ~20% unknown space; softens during Unknown (33-36s)
+      const unknownFade = useTimeline ? (1 - smoothstep(31.5, 34.5, cycleT) * 0.55) : 1;
+      const amb = ctx.createRadialGradient(cx, cy, minD * 0.02, cx, cy, minD * 0.45);
+      amb.addColorStop(0, `rgba(54, 211, 153, ${(0.11 * unknownFade).toFixed(3)})`);
+      amb.addColorStop(0.5, `rgba(96, 165, 250, ${(0.05 * unknownFade).toFixed(3)})`);
+      amb.addColorStop(0.8, `rgba(167, 139, 250, ${(0.03 * unknownFade).toFixed(3)})`);
+      amb.addColorStop(1, 'rgba(7, 11, 18, 0)');
+      ctx.fillStyle = amb;
+      ctx.fillRect(0, 0, w, h);
+
+      // Alignment stillness envelope: climbs 25-26.2s, holds calm 26.2-28.6s, drifts apart 28.6-31.2s
+      let alignment = 0;
+      if (useTimeline && cycleT >= 25 && cycleT < 31.5) {
+        alignment = smoothstep(25.0, 26.2, cycleT) * (1 - smoothstep(28.6, 31.2, cycleT));
+      } else if (reducedMotion || opts.alwaysAligned) {
+        alignment = 0.8;
+      }
+
+      if (opts.updateChip) {
+        if (activeLayer && LAYERS[activeLayer]) {
+          phaseChip.textContent = LAYERS[activeLayer].label + ' · FOCUSED';
+        } else if (cycleT < 5) phaseChip.textContent = '00–05s · CORE WITNESS';
+        else if (cycleT < 10) phaseChip.textContent = '05–10s · H-WELL EXPANDS';
+        else if (cycleT < 15) phaseChip.textContent = '10–15s · M-WELL JOINS';
+        else if (cycleT < 20) phaseChip.textContent = '15–20s · G-WELL BOUNDARY';
+        else if (cycleT < 25) phaseChip.textContent = '20–25s · C-WELL BRIDGE';
+        else if (cycleT < 29) phaseChip.textContent = '25–29s · STILL ALIGNMENT';
+        else if (cycleT < 33) phaseChip.textContent = '29–33s · DRIFT & OUTER FADE';
+        else phaseChip.textContent = '33–36s · UNKNOWN REMAINS';
+      }
+
+      const radii = {};
+      SHELLS.forEach((sh) => {
+        // Emergence (0-26s) and graceful fade into Unknown darkness (29-34.5s)
+        let vis = 1;
+        if (useTimeline) {
+          if (sh.key === 'human') vis = smoothstep(4.6, 6.2, cycleT) * (1 - smoothstep(32.0, 34.4, cycleT));
+          else if (sh.key === 'machine') vis = smoothstep(9.6, 11.2, cycleT) * (1 - smoothstep(31.0, 33.4, cycleT));
+          else if (sh.key === 'governance') vis = smoothstep(14.6, 16.2, cycleT) * (1 - smoothstep(30.0, 32.4, cycleT));
+          else if (sh.key === 'coupled') {
+            const bridge = smoothstep(19.6, 21.0, cycleT) * (1 - smoothstep(23.8, 25.0, cycleT));
+            const alignEcho = smoothstep(25.0, 26.2, cycleT) * (1 - smoothstep(29.0, 31.2, cycleT));
+            vis = Math.max(bridge, alignEcho * 0.85);
+          } else if (sh.key === 'substrate') {
+            const quietOuter = 0.22 * (1 - smoothstep(30.5, 33.2, cycleT));
+            const fullOuter = smoothstep(24.6, 26.2, cycleT) * (1 - smoothstep(29.0, 31.8, cycleT));
+            vis = Math.max(quietOuter, fullOuter);
+          }
+        }
+        if (vis <= 0.01) return;
+
+        const driftRamp = useTimeline ? smoothstep(28.8, 32.5, cycleT) * 1.45 : 0;
+        const breath = reducedMotion ? 0 : Math.sin((tRaw / sh.period) * Math.PI * 2 + sh.phase) * 0.024 * (1 - alignment * 0.88);
+        const r = minD * (sh.rNorm + driftRamp * 0.012) * (1 + breath);
+        const driftSX = reducedMotion ? 0 : Math.sin(tRaw * 0.35 + sh.phase) * minD * (0.009 + driftRamp * 0.008) * (1 - alignment);
+        const driftSY = reducedMotion ? 0 : Math.cos(tRaw * 0.29 + sh.phase) * minD * (0.009 + driftRamp * 0.008) * (1 - alignment);
+        const sx = cx + driftSX;
+        const sy = cy + driftSY;
+        radii[sh.key] = { x: sx, y: sy, r };
+
+        const isFocus = activeLayer === sh.key;
+        const dimmed = activeLayer && !isFocus;
+        const fillOp = isFocus ? 0.18 : dimmed ? 0.04 : sh.fillAlpha * vis;
+        const rimOp = isFocus ? 0.92 : dimmed ? 0.16 : sh.rimAlpha * vis;
+
+        ctx.save();
+        const shGrad = ctx.createRadialGradient(sx, sy, r * 0.4, sx, sy, r);
+        shGrad.addColorStop(0, 'rgba(7, 11, 18, 0)');
+        shGrad.addColorStop(1, sh.color);
+        ctx.globalAlpha = fillOp;
+        ctx.fillStyle = shGrad;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = rimOp;
+        ctx.strokeStyle = sh.color;
+        ctx.lineWidth = isFocus ? 2.1 : 1.15;
+        if (sh.dash.length) ctx.setLineDash(sh.dash);
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Sparse inward witness particles (linear inward drift from outer darkness, no orbit)
+      if (opts.witness) {
+        const witnessGain = useTimeline && cycleT >= 32.5 ? 0.45 : 0.85;
+        witnessParticles.forEach((p) => {
+          if (!reducedMotion && dt > 0) {
+            p.progress += p.speed * dt;
+            if (p.progress >= 1) {
+              p.progress = 0;
+              p.angle = (p.angle + 1.37) % (Math.PI * 2);
+            }
+          }
+          const fade = p.progress < p.dropAt ? Math.sin((p.progress / p.dropAt) * Math.PI) : 0;
+          if (fade <= 0.02) return;
+          const rDist = minD * (0.45 - p.progress * 0.36);
+          const px = cx + Math.cos(p.angle) * rDist;
+          const py = cy + Math.sin(p.angle) * rDist;
+          ctx.save();
+          ctx.globalAlpha = fade * witnessGain * (1 - p.progress * 0.45);
+          ctx.fillStyle = p.progress > 0.62 ? '#FBBF24' : p.color;
+          ctx.beginPath();
+          ctx.arc(px, py, p.size * (1 - p.progress * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // Situational magenta C-WELL bridge overlapping H-WELL & M-WELL (20-25s or focused)
+      const bridgeStrength = activeLayer === 'coupled' ? 0.9 :
+        (useTimeline ? smoothstep(20.0, 21.2, cycleT) * (1 - smoothstep(23.8, 25.0, cycleT)) : 0);
+      if (bridgeStrength > 0.04 && radii.human && radii.machine) {
+        const hS = radii.human;
+        const mS = radii.machine;
+        const ang = reducedMotion ? -0.5 : -0.5 + Math.sin(tRaw * 0.35) * 0.25;
+        ctx.save();
+        ctx.strokeStyle = '#F472B6';
+        ctx.globalAlpha = bridgeStrength * 0.85;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(hS.x + Math.cos(ang) * hS.r, hS.y + Math.sin(ang) * hS.r);
+        ctx.lineTo(mS.x + Math.cos(ang + 0.45) * mS.r, mS.y + Math.sin(ang + 0.45) * mS.r);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Faint calm core (always present)
+      const coreScale = minD * (0.045 + (useTimeline && (cycleT < 5 || cycleT >= 33) ? Math.sin(tRaw * 1.4) * 0.004 : 0));
+      const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreScale * 2.4);
+      cg.addColorStop(0, 'rgba(245, 247, 250, 0.96)');
+      cg.addColorStop(0.35, 'rgba(226, 232, 240, 0.42)');
+      cg.addColorStop(0.75, 'rgba(54, 211, 153, 0.14)');
+      cg.addColorStop(1, 'rgba(7, 11, 18, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreScale * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#F5F7FA';
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreScale * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Evidence Pipeline Particle Flow (Fresh -> Stale -> Expired -> Gone)
+    const pipeParticles = Array.from({ length: 24 }, (_, i) => ({
+      xNorm: 0.15 + ((i * 37) % 70) / 100,
+      yNorm: (i / 24),
+      speed: 0.10 + (i % 5) * 0.025,
+      size: 1.5 + (i % 3) * 0.5,
+      dropAt: i % 4 === 0 ? 0.58 : 0.96
+    }));
+
+    function drawPipelineParticles(dt) {
+      if (!pipeCanvas) return;
+      const { ctx, w, h } = pipeCanvas;
+      ctx.clearRect(0, 0, w, h);
+      pipeParticles.forEach((p) => {
+        if (!reducedMotion) {
+          p.yNorm += p.speed * dt;
+          if (p.yNorm >= 1) p.yNorm = 0;
+        }
+        const fade = p.yNorm < p.dropAt ? Math.sin((p.yNorm / p.dropAt) * Math.PI) : 0;
+        if (fade <= 0.02) return;
+        const col = p.yNorm < 0.38 ? '#22C55E' : p.yNorm < 0.7 ? '#FBBF24' : '#64748B';
+        ctx.save();
+        ctx.globalAlpha = fade * 0.65;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(p.xNorm * w, p.yNorm * h, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // Hover mapping on hero sphere canvas
+    if (heroCanvas) {
+      heroCanvas.el.addEventListener('mousemove', (ev) => {
+        const rect = heroCanvas.el.getBoundingClientRect();
+        const distNorm = Math.hypot(ev.clientX - (rect.left + rect.width * 0.5), ev.clientY - (rect.top + rect.height * 0.5)) / Math.min(rect.width, rect.height);
+        if (distNorm < 0.19) setFocusedLayer('human');
+        else if (distNorm < 0.245) setFocusedLayer('machine');
+        else if (distNorm < 0.295) setFocusedLayer('coupled');
+        else if (distNorm < 0.35) setFocusedLayer('governance');
+        else if (distNorm < 0.42) setFocusedLayer('substrate');
+        else setFocusedLayer(pinnedLayer);
+      });
+      heroCanvas.el.addEventListener('mouseleave', () => setFocusedLayer(pinnedLayer));
+    }
+
+    // Start at 26.2s so initial render greets visitor on Still Alignment, then enters Drift -> Unknown -> Resume
+    let simTime = 26.2;
+    let lastTs = performance.now();
+
+    if (reducedMotion) {
+      drawSphere(heroCanvas, 27, 27, 0, { timeline: false, alwaysAligned: true, updateChip: true, still: true, witness: true });
+      drawSphere(orbitalCanvas, 27, 27, 0, { timeline: false, alwaysAligned: true, still: true });
+      drawSphere(boundaryCanvas, 27, 27, 0, { timeline: false, alwaysAligned: true, still: true });
+      drawPipelineParticles(0);
+    } else {
+      function tick(now) {
+        const rawDt = Math.min(0.1, (now - lastTs) / 1000);
+        lastTs = now;
+        const speedMult = document.body.dataset.scene === 'dignity' ? 0.45 : 1.0;
+        const dt = rawDt * speedMult;
+        simTime += dt;
+        const cycleT = simTime % 36;
+        drawSphere(heroCanvas, cycleT, simTime, dt, { timeline: true, updateChip: true, witness: true });
+        drawSphere(orbitalCanvas, cycleT, simTime + 1.2, dt, { timeline: false, alwaysAligned: false });
+        drawSphere(boundaryCanvas, cycleT, simTime * 0.6, dt, { timeline: false, alwaysAligned: true });
+        drawPipelineParticles(dt);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+  })();
+  </script>
 </body>
 </html>
