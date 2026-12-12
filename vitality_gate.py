@@ -64,9 +64,15 @@ _VERDICT_MAP = {
     4: "PROCEED",
     3: "REDUCE_LOAD",
     2: "RECOVER",
-    1: "HOLD",
+    1: "PAUSE",
     0: "INSUFFICIENT_DATA",
 }
+
+# T01/T02 (FED-REPAIR-RUN2-20261212): the gate's M-WELL mirror reads THE canonical
+# scorer and publishes a signal; rank -> signal is 1:1 for the extremes.
+_SIGNAL_RANK = {"GREEN": 4, "AMBER": 3, "RED": 1, "UNKNOWN": 0}
+_RANK_SIGNAL = {4: "GREEN", 3: "AMBER", 2: "AMBER", 1: "RED", 0: "UNKNOWN"}
+_SIGNAL_UNCERTAINTY = {4: 0.05, 3: 0.25, 2: 0.4, 1: 0.75, 0: 0.9}
 
 # ── Hysteresis constants ──────────────────────────────────────────────────────
 HYSTERESIS_MIN_SAMPLES = 2  # consecutive samples required before degrading
@@ -106,171 +112,6 @@ def _load_machine_sensor() -> dict[str, Any] | None:
 # ═══════════════════════════════════════════════════════════════════════════════
 # M-WELL: Machine Substrate (Silicon Law) — reads machine_state.json
 # ═══════════════════════════════════════════════════════════════════════════════
-
-
-def _assess_machine_telemetry(ms: dict[str, Any]) -> tuple[int, list[str], float]:
-    """
-    Assess raw machine telemetry → rank + evidence.
-
-    Reads MemAvailable (not MemFree), PSI pressure, swap rate,
-    service restart counts, Docker health, disk, CPU load.
-
-    Returns: (rank, evidence_parts, uncertainty)
-    """
-    ranks: list[int] = []
-    evidence: list[str] = []
-    uncertainty = 0.05  # /proc is high-confidence
-
-    cpu = ms.get("cpu", {})
-    mem = ms.get("memory", {})
-    pressure = ms.get("pressure", {})
-    disk = ms.get("disk", {})
-    services = ms.get("services", {})
-    docker = ms.get("docker", [])
-    history = ms.get("history", [])
-
-    # 1. Memory: MemAvailable ratio (THE metric that matters)
-    total_kb = max(mem.get("total_kb", 1), 1)
-    avail_kb = mem.get("available_kb", 0)
-    avail_pct = avail_kb / total_kb * 100
-    evidence.append(f"MemAvailable={avail_pct:.0f}%")
-
-    if avail_pct < 5:
-        ranks.append(1)
-        evidence[-1] += " CRITICAL"
-    elif avail_pct < 10:
-        ranks.append(2)
-        evidence[-1] += " LOW"
-    elif avail_pct < 20:
-        ranks.append(3)
-        evidence[-1] += " STRAINED"
-    else:
-        ranks.append(4)
-
-    # 2. Memory PSI (Pressure Stall Information) — the wall predictor.
-    # Linux PSI has two lines: 'some' (partial stall) and 'full' (total stall).
-    # 'some' means at least some tasks stalled; 'full' means ALL non-idle tasks stalled.
-    # Use explicit fields: memory_some_avg10, memory_full_avg10, etc.
-    mem_psi_some = pressure.get("memory_some_avg10", 0)
-    mem_psi_full = pressure.get("memory_full_avg10", 0)
-    evidence.append(f"mem_psi_some10={mem_psi_some:.1f} full10={mem_psi_full:.1f}")
-
-    # Assess the worse of 'some' and 'full' for floor dominance
-    mem_psi = max(mem_psi_some, mem_psi_full)
-    if mem_psi > 50:
-        ranks.append(1)
-    elif mem_psi > 25:
-        ranks.append(2)
-    elif mem_psi > 10:
-        ranks.append(3)
-    else:
-        ranks.append(4)
-
-    # 3. Swap thrashing: check delta from history.
-    # /proc/vmstat counters are CUMULATIVE since boot — raw values are misleading.
-    # Always compute delta from last sample before assessing.
-    swap_out = mem.get("swap_out_pages", 0)
-    swap_in = mem.get("swap_in_pages", 0)
-
-    if history and len(history) >= 2:
-        prev = history[-2]
-        swap_out_delta = max(0, swap_out - prev.get("swap_out_pages", swap_out))
-        swap_in_delta = max(0, swap_in - prev.get("swap_in_pages", swap_in))
-        evidence.append(f"swap_delta=+{swap_out_delta}out/+{swap_in_delta}in")
-        if swap_out_delta > 100000:
-            ranks.append(2)
-            evidence[-1] += " THRASHING"
-        elif swap_out_delta > 10000:
-            ranks.append(3)
-        else:
-            ranks.append(4)
-    else:
-        # No history — use absolute swap occupancy as fallback
-        swap_total = max(mem.get("swap_total_kb", 1), 1)
-        swap_used = mem.get("swap_used_kb", 0)
-        swap_pct = swap_used / swap_total * 100
-        evidence.append(f"swap_used={swap_pct:.0f}%")
-        if swap_pct > 80:
-            ranks.append(2)
-        elif swap_pct > 50:
-            ranks.append(3)
-        else:
-            ranks.append(4)
-
-    # 4. Disk headroom
-    disk_pct = disk.get("root_used_pct", 0)
-    evidence.append(f"disk={disk_pct:.0f}%")
-    if disk_pct > 95:
-        ranks.append(1)
-    elif disk_pct > 85:
-        ranks.append(2)
-    elif disk_pct > 75:
-        ranks.append(3)
-    else:
-        ranks.append(4)
-
-    # 5. CPU load vs core count
-    load_1m = cpu.get("load_1m", 0)
-    cpu_count = os.cpu_count() or 4
-    load_ratio = load_1m / cpu_count
-    iowait = cpu.get("iowait_pct", 0)
-    steal = cpu.get("steal_pct", 0)
-    evidence.append(f"load={load_1m:.1f}({load_ratio:.1f}/core) iowait={iowait:.1f}%")
-
-    if load_ratio > 8 or steal > 10:
-        ranks.append(1)
-    elif load_ratio > 4 or iowait > 20:
-        ranks.append(2)
-    elif load_ratio > 2:
-        ranks.append(3)
-    else:
-        ranks.append(4)
-
-    # 6. Service health: restart counts
-    svc_issues = []
-    for name, svc in services.items():
-        restarts = svc.get("restart_count", 0)
-        active = svc.get("active", True)
-        if not active:
-            svc_issues.append(f"{name}=DOWN")
-        elif restarts > 5:
-            svc_issues.append(f"{name}={restarts}restarts")
-
-    evidence.append(f"services={'OK' if not svc_issues else ', '.join(svc_issues)}")
-    if any("DOWN" in s for s in svc_issues):
-        ranks.append(1)
-    elif svc_issues:
-        ranks.append(2)
-    else:
-        ranks.append(4)
-
-    # 7. Docker container health
-    # Only penalize explicitly unhealthy containers (have HEALTHCHECK + failing).
-    # Containers without HEALTHCHECK are neutral — not healthy, not unhealthy.
-    # Statuses from collector: "healthy" / "unhealthy" / "unknown" (no HEALTHCHECK)
-    docker_total = len(docker)
-    docker_explicit_healthy = sum(
-        1 for c in docker if c.get("health_status") == "healthy"
-    )
-    docker_explicit_unhealthy = sum(
-        1 for c in docker if c.get("health_status") == "unhealthy"
-    )
-    docker_no_check = docker_total - docker_explicit_healthy - docker_explicit_unhealthy
-    evidence.append(
-        f"docker={docker_explicit_healthy}healthy/{docker_explicit_unhealthy}unhealthy/"
-        f"{docker_no_check}no-check"
-    )
-
-    if docker_explicit_unhealthy > 0:
-        # At least one container is explicitly failing its HEALTHCHECK
-        ranks.append(2)
-    else:
-        ranks.append(4)
-
-    # Floor dominance: weakest metric determines machine state
-    min_rank = min(ranks) if ranks else 0
-
-    return min_rank, evidence, uncertainty
 
 
 def _hysteresis_gate(
@@ -421,7 +262,15 @@ def assess_m_well() -> dict[str, Any]:
             "hysteresis": "stale",
         }
 
-    raw_rank, evidence, uncertainty = _assess_machine_telemetry(ms)
+    # T01 (FED-REPAIR-RUN2-20261212): ONE machine scorer. The gate reads the same
+    # assessment as diagnose / reliability / recommend, so it cannot contradict them
+    # for one machine_state.json snapshot.
+    from mwell_scorer import assess_snapshot as _canonical_machine_assessment
+
+    _canon = _canonical_machine_assessment(ms)
+    raw_rank = _SIGNAL_RANK[_canon["signal"]]
+    evidence = list(_canon["issues"])
+    uncertainty = _SIGNAL_UNCERTAINTY[raw_rank]
 
     # Hysteresis gate
     gated_rank, overridden, hysteresis_reason = _hysteresis_gate(ms, raw_rank)
@@ -436,6 +285,7 @@ def assess_m_well() -> dict[str, Any]:
         "uncertainty": uncertainty,
         "source": "machine_state.json",
         "hysteresis": hysteresis_reason,
+        "signal": _RANK_SIGNAL.get(gated_rank, "UNKNOWN"),
         "_raw_rank": raw_rank,
         "_overridden": overridden,
     }
@@ -754,7 +604,8 @@ def vitality_gate(
       - ALL verdicts route to observe-only (safety lock)
 
     Returns:
-        verdict: PROCEED | REDUCE_LOAD | RECOVER | HOLD | INSUFFICIENT_DATA
+        readiness: PROCEED | REDUCE_LOAD | RECOVER | PAUSE | INSUFFICIENT_DATA
+        signal: GREEN | AMBER | RED | UNKNOWN (the public contract; no verdict key — T02)
         H_WELL, M_WELL, G_WELL, C_WELL: individual assessments
         weakest: which substrate is the bottleneck
         tool_routing: what tools are allowed (PHASE 1: observe-only always)
@@ -809,7 +660,8 @@ def vitality_gate(
 
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "verdict": raw_verdict,
+        "readiness": raw_verdict,
+        "signal": _RANK_SIGNAL.get(weakest_rank, "UNKNOWN"),
         "weakest_substrate": weakest_name,
         "weakest_rank": weakest_rank,
         "H_WELL": h,
@@ -842,7 +694,7 @@ def _phase2_routing(verdict: str) -> dict[str, Any]:
             "allowed": "observe only, reflection, health checks",
             "blocked": "all mutations, all seals, all deploys",
         },
-        "HOLD": {
+        "PAUSE": {
             "allowed": "health probes only",
             "blocked": "everything else",
             "requires": "sovereign ack to release",
@@ -886,7 +738,7 @@ def main():
         print(json.dumps(result, indent=2, default=str))
     else:
         print("═══ WELL VITALITY GATE v2.0.0 (PHASE 1) ═══")
-        print(f"Verdict:           {result['verdict']}")
+        print(f"Readiness:         {result['readiness']}")
         print(
             f"Weakest substrate: {result['weakest_substrate']} (rank {result['weakest_rank']})"
         )

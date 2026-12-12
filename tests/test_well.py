@@ -1818,10 +1818,12 @@ def test_well_registry_status_tool():
     assert "intended_tools" in data, "Missing intended_tools field"
     assert "registered_tools" in data, "Missing registered_tools field"
     assert "phantom_tools" in data, "Missing phantom_tools field"
-    assert "verdict" in data, "Missing verdict field"
+    assert "verdict" not in data, "T02: WELL publishes no verdict key"
+    assert "registry_state" in data, "Missing registry_state field"
+    assert "signal" in data, "Missing signal field"
     print("  ✅ Blueprint output format: all required fields present")
     print(
-        f"  ✅ verdict={data.get('verdict')}, intended={data.get('intended_tools')}, "
+        f"  ✅ registry_state={data.get('registry_state')}, intended={data.get('intended_tools')}, "
         f"registered={data.get('registered_tools')}"
     )
 

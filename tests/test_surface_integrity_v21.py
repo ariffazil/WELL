@@ -34,7 +34,10 @@ def test_public_tools_exactly_ten():
 def test_registry_truth_pass_and_zero_phantoms():
     """well_registry_status must report REGISTRY_PASS with zero phantoms."""
     reg = server.well_registry_status()
-    assert reg["verdict"] == "REGISTRY_PASS", f"Verdict was {reg.get('verdict')}"
+    assert "verdict" not in reg
+    assert reg["registry_state"] == "REGISTRY_PASS", (
+        f"Registry state was {reg.get('registry_state')}"
+    )
     assert reg["phantom_tools_count"] == 0
     assert reg["unexpected_public_tools_count"] == 0
     assert reg["missing_public_tools_count"] == 0

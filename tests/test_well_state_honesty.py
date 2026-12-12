@@ -600,7 +600,7 @@ def test_readiness_withholds_mock_score_and_injected_defaults(tmp_path, monkeypa
     assert out["risk_level"] == "UNKNOWN"
     assert out["color"] == "STALE"
     assert out["action"] == "INJECT_NEEDED"
-    assert out["freshness"] == "EXPIRED"
+    assert out["observation_band"] == "EXPIRED"
     bio = out["biometric"]
     assert bio["peace2"] is None
     assert bio["delta_s"] is None

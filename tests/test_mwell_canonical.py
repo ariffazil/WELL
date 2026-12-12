@@ -118,7 +118,7 @@ class TestSurfaceParity:
 
 class TestEnumConformance:
     def test_signal_map_values_are_enum(self):
-        allowed = {"green", "amber", "red", "unknown"}
+        allowed = {"GREEN", "AMBER", "RED", "UNKNOWN"}
         for k, v in server._WELL_ADVISORY_SIGNAL_MAP.items():
             assert v in allowed, f"signal map[{k}]={v} not in enum (T02)"
 

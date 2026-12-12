@@ -219,18 +219,23 @@ def test_registry_reports_the_v2_migration_window() -> None:
 
     # Inside the window the label is the truth: a plan in flight, not drift.
     if mig["in_migration_window"]:
-        assert status["verdict"] != "REGISTRY_DRIFT"
+        assert status["registry_state"] != "REGISTRY_DRIFT"
 
 
 def test_registry_counts_are_unchanged_by_the_window() -> None:
-    """Only the verdict label may move. Every raw count stays as measured."""
+    """Only the registry-state label may move. Every raw count stays as measured.
+
+    T02 (FED-REPAIR-RUN2-20261212): the label key is `registry_state` with a `signal`
+    beside it — WELL no longer publishes a `verdict` key.
+    """
     status = server.well_registry_status(mode="status", session_id=SESSION_ID)
     assert status["intended_tools"] == 10
     assert status["registered_tools"] == 10
     for key in ("exported_tools", "callable_tools", "phantom_tools_count",
                 "missing_public_tools_count", "unexpected_public_tools_count",
-                "alias_conflicts_count", "verdict"):
+                "alias_conflicts_count", "registry_state", "signal"):
         assert key in status, key
+    assert "verdict" not in status
 
 
 def test_full_mode_also_carries_the_window() -> None:
