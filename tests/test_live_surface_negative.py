@@ -69,21 +69,37 @@ def test_t02_no_verdict_words_outside_constraints_text(run):
     assert summary["tools_with_hard_hits"] == []
 
 
-def test_t01_live_three_tools_publish_one_machine_answer(run):
-    _, recs = run
+def test_t01_live_three_tools_publish_one_machine_answer():
+    # T01 is per state_digest: compare the three tools only while they read the SAME
+    # snapshot — the collector rotates machine_state.json every few minutes, so a run
+    # that straddles a rotation sees two different (each internally consistent) answers.
+    mod = _probe()
+    url, token = mod._creds()
+    client = mod.Client(url, token)
+    client.open()
     blocks = {}
-    for tool in (
-        "well_machine_diagnose",
-        "well_machine_recommend",
-        "well_assess_reliability",
-    ):
-        dec = recs[f"{tool}|default"]["decoded"]
-        assert "m_well" in dec, f"{tool} publishes no m_well block: {list(dec)[:12]}"
-        blocks[tool] = dec["m_well"]
-    uniq = {json.dumps(b, sort_keys=True) for b in blocks.values()}
-    assert len(uniq) == 1, json.dumps(blocks, indent=1)[:1500]
-    block = next(iter(blocks.values()))
-    assert block["signal"] in ("GREEN", "AMBER", "RED", "UNKNOWN")
+    try:
+        for _attempt in range(4):
+            blocks = {}
+            for tool in (
+                "well_machine_diagnose",
+                "well_machine_recommend",
+                "well_assess_reliability",
+            ):
+                _code, payload = client.call("tools/call", {"name": tool, "arguments": {}})
+                dec = mod._decoded(payload)
+                assert "m_well" in dec, f"{tool} publishes no m_well block: {list(dec)[:12]}"
+                blocks[tool] = dec["m_well"]
+            if len({b["state_digest"] for b in blocks.values()}) == 1:
+                break
+    finally:
+        client.close()
+    digests = {t: b["state_digest"] for t, b in blocks.items()}
+    assert len(set(digests.values())) == 1, f"snapshot rotated on every attempt: {digests}"
+    assert len({json.dumps(b, sort_keys=True) for b in blocks.values()}) == 1, json.dumps(
+        blocks, indent=1
+    )[:1500]
+    assert next(iter(blocks.values()))["signal"] in ("GREEN", "AMBER", "RED", "UNKNOWN")
 
 
 def test_t06_live_negative_sleep_hours_is_refused(run):
