@@ -12638,8 +12638,18 @@ def _mwell_assess_snapshot(ms: Any, now: float | None = None) -> dict[str, Any]:
     pressure = ms.get("pressure", {}) or {}
     services = ms.get("services", {}) or {}
     docker_list = ms.get("docker", []) or []
-    zombies = ms.get("zombies") or {}
-    z_count = int(zombies.get("count", ms.get("zombie_count", 0)) or 0)
+    if not isinstance(docker_list, list):
+        docker_list = []
+    zombies = ms.get("zombies")
+    # Snapshot shape: collectors may store zombies as an int count or a dict.
+    if isinstance(zombies, dict):
+        _z_raw = zombies.get("count", ms.get("zombie_count", 0))
+    else:
+        _z_raw = zombies if zombies is not None else ms.get("zombie_count", 0)
+    try:
+        z_count = int(_z_raw or 0)
+    except (TypeError, ValueError):
+        z_count = 0
 
     issues: list[str] = []
     signal = "GREEN"
