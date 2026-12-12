@@ -7642,7 +7642,20 @@ def _validate_machine_telemetry(telemetry: Any) -> tuple[bool, str, dict[str, An
         )
 
     verdict = telemetry.get("m_well_verdict")
-    allowed_verdicts = {"STABLE", "STRAINED", "DEGRADED", "CRITICAL", "HEALTHY"}
+    # T01/T02 (2026-12-12): canonical signal enum added — enrichment now emits
+    # GREEN/AMBER/RED/UNKNOWN from _mwell_assess_snapshot. Legacy gate words
+    # kept for backward compat with pre-T01 producers.
+    allowed_verdicts = {
+        "STABLE",
+        "STRAINED",
+        "DEGRADED",
+        "CRITICAL",
+        "HEALTHY",
+        "GREEN",
+        "AMBER",
+        "RED",
+        "UNKNOWN",
+    }
     if verdict not in allowed_verdicts:
         return False, f"Invalid or missing m_well_verdict: {verdict}", {}
 
