@@ -19,7 +19,13 @@ from typing import Any
 # --- constants -------------------------------------------------------------
 
 SUBJECT_ID = "arif"
-SOURCE = "telegram_checkin"
+# The channel a check-in arrived on. This CLI is invoked from more than one
+# channel (the Telegram wiring, the operator shell), so the default must NOT
+# name a channel it cannot witness: what the record actually proves is that the
+# operator checked in. A specific channel is written only when the caller
+# declares it (--source / --channel, or WELL_CHECKIN_SOURCE).
+SOURCE = "operator_checkin"
+SOURCE_ENV = "WELL_CHECKIN_SOURCE"
 EVENT_TYPE = "human_checkin_v1"
 PROVENANCE = "self_reported"  # matches observation_contract.VALID_PROVENANCE
 
@@ -38,6 +44,20 @@ VALID_RANGES = {
     "energy": (1.0, 10.0),
     "load": (1.0, 10.0),
 }
+
+
+def resolve_source(explicit: str | None = None) -> str:
+    """The channel this check-in actually arrived on — or the truthful default.
+
+    Precedence: explicit argument → WELL_CHECKIN_SOURCE → SOURCE. A record
+    must never claim a channel the tool cannot witness (F2/F9): the CLI runs
+    from the operator shell as well as from the Telegram wiring, so the default
+    says only what the record proves — the operator checked in.
+    """
+    for candidate in (explicit, os.environ.get(SOURCE_ENV, "")):
+        if candidate and candidate.strip():
+            return candidate.strip()
+    return SOURCE
 
 # Fields accepted in a check-in. Clarity is deliberately ABSENT — it stays
 # UNKNOWN until the subject states it, and is never derived from these.
@@ -261,14 +281,17 @@ def ingest(
     text_or_values: str | dict[str, float],
     event_log: str = DEFAULT_EVENT_LOG,
     subject_id: str = SUBJECT_ID,
-    source: str = SOURCE,
+    source: str | None = None,
     observed_at: str | None = None,
     recorded_at_utc: str | None = None,
 ) -> dict[str, Any]:
     """Full intake path: parse → validate → dedupe → append → receipt.
     NEVER restarts any service. NEVER touches state.json.
+    source: the channel the check-in arrived on. None → resolve_source()
+      (explicit argument → WELL_CHECKIN_SOURCE → the truthful default).
     recorded_at_utc: override for backfill/tests (dedupe compares arrival time).
     Returns a receipt dict (accepted | duplicate | rejected)."""
+    source = resolve_source(source)
     if subject_id != SUBJECT_ID:
         return {
             "status": "rejected",

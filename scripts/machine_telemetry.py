@@ -362,6 +362,7 @@ def collect() -> dict:
 
     snapshot = {
         "schema": "machine_state.json v1.0",
+        "collector_version": "machine_telemetry.py 2026-11-25",
         "timestamp": now.strftime("%Y-%m-%dT%H:%M:%S+00:00"),
         "timestamp_unix": now.timestamp(),
         "hostname": os.uname().nodename,

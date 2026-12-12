@@ -171,5 +171,14 @@
       "a1_tools": 7,
       "a2_tools": 1
     }
-  }
+  },
+  "signatures": [
+    {
+      "did": "did:arif:aaa",
+      "proofValue": "37O+ITxlSnVFGhJJZxCHAqj2mYNaGWrQ/03ceGT1E3aXLOY/NfGS2PmIYxX8s+2zCT3LCvq69+K62QzZTgPLBw==",
+      "proofPurpose": "assertionMethod",
+      "created": "2026-11-27T08:16:20Z",
+      "type": "Ed25519Signature2020"
+    }
+  ]
 }

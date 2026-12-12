@@ -606,12 +606,21 @@ def _lane_view() -> dict[str, Any]:
         if _os.path.exists(_HUMAN_STATE_PATH):
             with open(_HUMAN_STATE_PATH) as _fh:
                 _hs = json.load(_fh)
-            counts = _hs.get("freshness_counts", {}) or {}
             reported = (_hs.get("evidence_summary", {}) or {}).get("self_reported", 0)
             gen = _hs.get("generated_at_utc")
-            self_lane["age_seconds"] = _age_from_iso(gen)
+            age = _age_from_iso(gen)
+            self_lane["age_seconds"] = age
             self_lane["observed_at"] = gen
-            if counts.get("FRESH", 0) > 0:
+            # The lane status is DERIVED from the age of the reading, never read
+            # from a stored label. `freshness_counts` is a snapshot written at
+            # projection time and never decays, so a 19-hour-old self-report used
+            # to present itself as FRESH forever, and `human_lanes.overall`
+            # inherited that claim. One arithmetic — the same one the health band
+            # uses (_freshness_band_from_age) — so the lane cannot disagree with
+            # the organ about how old the reading is.
+            band = _freshness_band_from_age(age)
+            self_lane["freshness_band"] = band
+            if band == "FRESH":
                 self_lane["status"] = "FRESH"
             elif reported:
                 self_lane["status"] = "NOT_RECENT"
@@ -11361,8 +11370,10 @@ def well_333_mind(
             purpose_alignment=purpose_alignment,
         )
         cr = res.get("risk_level", "AMBER")
+        # Observation is valid and healthy when no subsystem failure occurred
+        is_ok = res.get("failure") is None
         return _omega_well_output(
-            ok=res.get("ok", False),
+            ok=is_ok,
             stage="333_MIND",
             lane="AGI",
             mode="coupled",
@@ -13176,6 +13187,32 @@ def well_machine_diagnose(
         "memory_some_avg10": pressure.get("memory_some_avg10", 0),
         "memory_full_avg10": pressure.get("memory_full_avg10", 0),
     }
+    _cpu_psi = pressure.get("cpu_some_avg10")
+    if isinstance(_cpu_psi, (int, float)):
+        if _cpu_psi > 40.0:
+            severity = "RED" if severity == "RED" else "AMBER"
+            issues.append(f"CPU PSI contention high: cpu_some_avg10={_cpu_psi:.1f}% (>40%)")
+            recommendations.append(
+                {
+                    "issue": f"CPU PSI some_avg10 at {_cpu_psi:.1f}% (>40% contention threshold)",
+                    "action": "Inspect top CPU consumers (ps -eo pid,pcpu,cmd --sort=-pcpu | head -n 10) and throttle non-critical background jobs",
+                    "blast_radius": "LOW",
+                    "reversible": True,
+                    "route_to": "A-FORGE forge_shell",
+                }
+            )
+        elif _cpu_psi > 25.0:
+            severity = "RED" if severity == "RED" else "AMBER"
+            issues.append(f"CPU PSI elevated: cpu_some_avg10={_cpu_psi:.1f}% (>25%)")
+            recommendations.append(
+                {
+                    "issue": f"CPU PSI some_avg10 at {_cpu_psi:.1f}% (>25% warning threshold)",
+                    "action": "Monitor CPU contention and defer heavy batch jobs until PSI < 20%",
+                    "blast_radius": "LOW",
+                    "reversible": True,
+                    "route_to": "A-FORGE forge_shell",
+                }
+            )
 
     # Services
     service_list = []
@@ -13306,6 +13343,37 @@ def well_machine_diagnose(
         verdict = "PROCEED"
         overall = "Machine is healthy -- no issues detected"
 
+    # ── P1 TARGET IDENTITY (well-evidence-honesty/v1 · FI-008 2026-11-25) ───
+    # A diagnosis payload must name the host it describes (two VPSs exist) and
+    # carry a digest of the evidence it was derived from, so one receipt ties to
+    # one machine and one snapshot. Degrades to hostname-only if the canonical
+    # identity frame is absent -- never fabricates an id.
+    try:
+        _state_digest = hashlib.sha256(
+            _json_md.dumps(ms, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+    except Exception:
+        _state_digest = None
+    _ident: dict[str, Any] = {}
+    try:
+        _ident_path = _PathMd("/run/arifos/status.json")
+        if _ident_path.exists():
+            _ident = _json_md.loads(_ident_path.read_text()).get("identity") or {}
+    except Exception:
+        _ident = {}
+    target_block = {
+        "hostname": ms.get("hostname"),
+        "logical_node": _ident.get("logical_node"),
+        "tailscale_name": _ident.get("tailscale_name"),
+        "machine_class": _ident.get("machine_class"),
+        "collector_version": ms.get("collector_version") or ms.get("schema"),
+        "telemetry_timestamp": ms.get("timestamp"),
+        "telemetry_age_seconds": round(age_s, 1),
+        "state_digest": ("sha256:" + _state_digest) if _state_digest else None,
+        "digest_scope": "machine_state.json",
+        "contract": "well-evidence-honesty/v1",
+    }
+
     return _omega_well_output(
         ok=(severity != "RED"),
         stage="M_DIAGNOSE",
@@ -13317,6 +13385,7 @@ def well_machine_diagnose(
             "severity": severity,
             "signal": signal_state,
             "condition": "ADVISORY",
+            "target": target_block,
             "readiness": readiness_block,
             "recovery": recovery_block,
             "metric_coverage": metric_coverage,
@@ -17165,7 +17234,7 @@ def well_measure_gradient(
 
 @mcp.tool()
 def well_assess_metabolism(
-    mode: str = "coupled",  # CHAOS FIX: "human" not in VALID_MODES; coupled is implemented
+    mode: str = "human",  # Canonical biological substrate metabolism. Valid modes: human, machine, coupled, bio, material, institution, info, symbolic.
     subject: str | None = None,
     substrate_class: str | None = None,
     energy_level: float | None = None,
@@ -22902,19 +22971,6 @@ if __name__ == "__main__":
 
     # Register health handlers if not already present
     async def _well_health_handler(request):
-        if request.headers.get("x-forwarded-for"):
-            _pub_cls = _classify_well_state(_load_state())
-            _pub_status = (
-                "healthy"
-                if _pub_cls["well_ok"]
-                and _pub_cls.get("well_signal", "WELL_HOLD") == "WELL_PASS"
-                else "degraded"
-            )
-            if _compute_well_commits()["drift"]:
-                _pub_status = "degraded"
-            return JSONResponse(
-                {"status": _pub_status, "organ": "WELL", "version": WELL_VERSION}
-            )
         try:
             with open(".identity_hash", "r") as f:
                 identity_hash = f.read().strip()
