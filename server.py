@@ -7052,10 +7052,17 @@ def well_machine_state(
         verdict = "CRITICAL"
         mode = "suspended"
 
+    # T01 (2026-12-12): m_well_verdict/m_well_score = HOST SUBSTRATE truth from
+    # THE canonical scorer. This tool's model/API-reliability instrument keeps
+    # its own names — two instruments were colliding on one key and agents read
+    # model failure as machine substrate failure (the CRITICAL-vs-AMBER bug).
+    _canon_ws = _mwell_assess_snapshot(_read_machine_state_snapshot())
     result = {
         "ok": True,
-        "m_well_verdict": verdict,
-        "m_well_score": score,
+        "m_well_verdict": _canon_ws["signal"],
+        "m_well_score": _canon_ws["score"] if _canon_ws["score"] is not None else 0,
+        "model_reliability_verdict": verdict,
+        "model_reliability_score": score,
         "mode": mode,
         "metrics": machine_metrics,
         "security_flags": machine_metrics.get("security_flags", []),
@@ -12574,6 +12581,25 @@ def _read_machine_state_field(field: str, default: Any = None) -> Any:
 def _read_machine_state_delta(field: str, default: Any = None) -> Any:
     """Read a delta value (recent change, not cumulative counter) from machine_state.json."""
     return _read_machine_state_field(field, default)
+
+
+def _read_machine_state_snapshot() -> dict[str, Any]:
+    """Read the FULL machine_state.json snapshot — canonical scorer input (T01)."""
+    import json as _json_rs
+    from pathlib import Path as _PathRs
+
+    try:
+        p = _PathRs(
+            _os.environ.get(
+                "WELL_MACHINE_STATE_PATH", "/var/lib/well/machine_state.json"
+            )
+        )
+        if not p.exists():
+            return {}
+        v = _json_rs.loads(p.read_text())
+        return v if isinstance(v, dict) else {}
+    except Exception:
+        return {}
 
 
 # @mcp.tool() REMOVED — KUTIP SAMPAH W3 numerological alias()
