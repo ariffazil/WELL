@@ -572,7 +572,7 @@ def _consequence_flow_view() -> dict[str, Any]:
             "band_seconds": 24 * 3600,
             "flow_factor": 0.0,
             "note": "consequence_flow unavailable (%s) — the kernel will assume the "
-                    "worst case rather than a painted number" % exc,
+            "worst case rather than a painted number" % exc,
         }
 
 
@@ -6685,7 +6685,11 @@ def well_readiness(
     has_verified = _has_verified_telemetry(state)
     self_report_score = state.get("self_report_score")
     explicit_absent = ("self_report_score" in state) and (self_report_score is None)
-    hc_signals = ((state.get("human_checkin") or {}).get("signals") or []) if isinstance(state.get("human_checkin"), dict) else []
+    hc_signals = (
+        ((state.get("human_checkin") or {}).get("signals") or [])
+        if isinstance(state.get("human_checkin"), dict)
+        else []
+    )
     has_checkin_self = any(
         isinstance(sig, dict)
         and sig.get("provenance") == "self_reported"
@@ -6698,7 +6702,9 @@ def well_readiness(
         or has_checkin_self
     )
     score_publishable = (not insufficient) and (has_verified or has_human_provenance)
-    raw_score = self_report_score if self_report_score is not None else state.get("well_score")
+    raw_score = (
+        self_report_score if self_report_score is not None else state.get("well_score")
+    )
     score: float | None
     if score_publishable and raw_score is not None:
         try:
@@ -13191,7 +13197,9 @@ def well_machine_diagnose(
     if isinstance(_cpu_psi, (int, float)):
         if _cpu_psi > 40.0:
             severity = "RED" if severity == "RED" else "AMBER"
-            issues.append(f"CPU PSI contention high: cpu_some_avg10={_cpu_psi:.1f}% (>40%)")
+            issues.append(
+                f"CPU PSI contention high: cpu_some_avg10={_cpu_psi:.1f}% (>40%)"
+            )
             recommendations.append(
                 {
                     "issue": f"CPU PSI some_avg10 at {_cpu_psi:.1f}% (>40% contention threshold)",
@@ -16175,6 +16183,24 @@ if __name__ == "__main__":
         )
 
     async def health_handler(request):
+        # §3.1 FIX-13 (WELL_ARIFOS_CONTRACT v2): requests proxied through Caddy
+        # carry X-Forwarded-For and get the PUBLIC SUBSET only — identity hashes,
+        # substrate telemetry, honesty banners and lane views stay loopback-only.
+        # Restored 2026-12-12 (333-AGI zen pass): the gate added in e9da7c0 was
+        # lost in the 71ef8df health_handler rewrite; public /health over-disclosed.
+        if request.headers.get("x-forwarded-for"):
+            _pub_cls = _classify_well_state(_load_state())
+            _pub_status = (
+                "healthy"
+                if _pub_cls["well_ok"]
+                and _pub_cls.get("well_signal", "WELL_HOLD") == "WELL_PASS"
+                else "degraded"
+            )
+            if _compute_well_commits()["drift"]:
+                _pub_status = "degraded"
+            return JSONResponse(
+                {"status": _pub_status, "organ": "WELL", "version": WELL_VERSION}
+            )
         try:
             with open(".identity_hash", "r") as f:
                 identity_hash = f.read().strip()
