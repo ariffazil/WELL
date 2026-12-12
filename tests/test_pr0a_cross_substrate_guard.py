@@ -172,8 +172,12 @@ def test_machine_load_delta_never_writes_well_score(tmp_path, monkeypatch):
     (cognitive metrics + W6 floor); it may not decrement the composite
     consumed as H-WELL. Skipped when the arifOS tree is absent.
     """
-    if not ARIFOS_RUNTIME.exists():
-        pytest.skip("arifOS tree not present on this host")
+    try:
+        has_arifos = ARIFOS_RUNTIME.exists()
+    except OSError:
+        has_arifos = False
+    if not has_arifos:
+        pytest.skip("arifOS tree not present or not readable on this host")
     sys.path.insert(0, str(ARIFOS_RUNTIME))
     try:
         import httpx  # noqa: F401
