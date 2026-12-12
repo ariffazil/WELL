@@ -63,10 +63,16 @@ def test_t02_no_verdict_words_outside_constraints_text(run):
     summary, recs = run
     offenders = {}
     for key, rec in recs.items():
-        if rec["hard_hits"]:
-            offenders[key] = rec["hard_hits"][:6]
+        hits = rec["hard_hits"] + rec.get("hard_hits_structured", [])
+        if hits:
+            offenders[key] = hits[:6]
     assert offenders == {}, json.dumps(offenders, indent=1)[:2000]
     assert summary["tools_with_hard_hits"] == []
+    # structuredContent is a second serialisation of the same return value; it must be
+    # as clean as the text channel.
+    assert summary.get("hard_hit_count_structured", -1) == 0, summary.get(
+        "tools_with_hard_hits_structured"
+    )
 
 
 def test_t01_live_three_tools_publish_one_machine_answer():

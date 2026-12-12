@@ -2497,6 +2497,17 @@ class WellSessionValidationMiddleware(_MiddlewareBase):
                         )
                     # (the block itself is built by _conformance_block, above)
                     tc[0].text = _json.dumps(domain)
+                    # FastMCP also serialises the tool's return value as structured
+                    # content; that channel bypasses the text above — translate it too
+                    # (found by 555-ASI on the live build, 2026-12-12).
+                    for _attr in ("structured_content", "structuredContent"):
+                        _sc_raw = getattr(result, _attr, None)
+                        if isinstance(_sc_raw, dict):
+                            setattr(
+                                result,
+                                _attr,
+                                _surface_contract.to_surface(_sc_raw)[0],
+                            )
         except Exception:
             pass
 

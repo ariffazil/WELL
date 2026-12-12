@@ -159,6 +159,8 @@ class Client:
                 {k.lower(): v for k, v in e.headers.items()},
                 e.read().decode(errors="replace"),
             )
+        except Exception as e:  # noqa: BLE001 - a timeout is a recorded result, never a crash
+            return 0, {}, json.dumps({"transport_error": f"{type(e).__name__}: {e}"})
 
     def open(self) -> None:
         code, headers, text = self._request(
@@ -220,6 +222,14 @@ def probe(outdir: Path, quiet: bool = False) -> dict:
                 )
                 decoded = _decoded(payload)
                 hard = sc.scan_banned(decoded)
+                # FastMCP serialises the return value a SECOND time as structuredContent;
+                # scan that channel too (555-ASI finding, 2026-12-12).
+                _struct = (
+                    payload.get("result", {}).get("structuredContent")
+                    if isinstance(payload, dict) and isinstance(payload.get("result"), dict)
+                    else None
+                )
+                hard_struct = sc.scan_banned(_struct) if isinstance(_struct, dict) else []
                 soft = [
                     h
                     for h in sc.scan_banned(decoded, include_soft=True)
@@ -236,6 +246,7 @@ def probe(outdir: Path, quiet: bool = False) -> dict:
                         and payload["result"].get("isError")
                     ),
                     "hard_hits": hard,
+                    "hard_hits_structured": hard_struct,
                     "soft_hits": soft,
                     "decoded": decoded,
                 }
@@ -247,7 +258,7 @@ def probe(outdir: Path, quiet: bool = False) -> dict:
                 if not quiet:
                     print(
                         f"{name:28s} {json.dumps(args)[:44]:46s} http={http} err={rec['is_error']!s:5s} "
-                        f"hard={len(hard)} soft={len(soft)}"
+                        f"hard={len(hard)} hard_struct={len(hard_struct)} soft={len(soft)}"
                     )
     finally:
         client.close()
@@ -260,6 +271,12 @@ def probe(outdir: Path, quiet: bool = False) -> dict:
         "calls": len(results),
         "tools_with_hard_hits": sorted({r["tool"] for r in results if r["hard_hits"]}),
         "hard_hit_count": sum(len(r["hard_hits"]) for r in results),
+        "hard_hit_count_structured": sum(
+            len(r.get("hard_hits_structured", [])) for r in results
+        ),
+        "tools_with_hard_hits_structured": sorted(
+            {r["tool"] for r in results if r.get("hard_hits_structured")}
+        ),
         "http_errors": [
             {"tool": r["tool"], "args": r["args"], "http": r["http"]}
             for r in results
