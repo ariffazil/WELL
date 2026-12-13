@@ -23,7 +23,9 @@ def build_readiness_envelope(
     governance: dict[str, Any] | None = None,
     missing_evidence: list[str] | None = None,
     measured_at: str | None = None,
-    ttl_hours: float | None = None,
+    age_hours: float | None = None,
+    ttl_hours: float | None = None,  # time LEFT before expiry (T03); falls, 0 once expired
+    freshness: dict[str, Any] | None = None,
     vitality_gate: dict[str, Any] | None = None,
     decision_class: str | None = None,
     evidence_quality: float | None = None,
@@ -41,14 +43,16 @@ def build_readiness_envelope(
     now = _now()
     measured = measured_at or now.isoformat()
     expires = None
-    if ttl_hours is not None and ttl_hours < 900:
+    # T03 (FED-REPAIR-RUN2-20261212): expiry only when a reading exists; ttl_hours is
+    # now time LEFT (the old value was an age, 999.0 meaning "no data").
+    if age_hours is not None:
         try:
             base = datetime.fromisoformat(str(measured).replace("Z", "+00:00"))
             # expires = when data becomes stale (48h policy) from measure time
             expires = (base + timedelta(hours=48)).isoformat()
         except Exception:
             expires = (
-                now + timedelta(hours=max(0.0, 48 - float(ttl_hours)))
+                now + timedelta(hours=max(0.0, float(ttl_hours or 0.0)))
             ).isoformat()
 
     rec = action
@@ -72,7 +76,9 @@ def build_readiness_envelope(
             "confidence": round(float(confidence), 3),
             "measured_at": measured,
             "expires_at": expires,
+            "age_hours": age_hours,
             "ttl_hours": ttl_hours,
+            **({"freshness": freshness} if freshness else {}),
             "substrates": {
                 "human": {
                     "state": human.get("state", "UNKNOWN"),

@@ -128,7 +128,8 @@ def build_state_envelope(
             "max_mutations": 1,
         },
         "gate": {
-            "verdict": gate.get("verdict"),
+            "readiness": gate.get("readiness", gate.get("verdict")),
+            "signal": gate.get("signal", "UNKNOWN"),
             "weakest_substrate": gate.get("weakest_substrate"),
             "peace_condition": gate.get("peace_condition"),
             "tool_routing": gate.get("tool_routing"),
@@ -144,14 +145,14 @@ def build_state_envelope(
 
 
 def _band_hint(gate: dict[str, Any]) -> str:
-    v = gate.get("verdict")
+    v = gate.get("readiness", gate.get("verdict"))
     if v == "PROCEED":
         return "GREEN"
     if v in ("REDUCE_LOAD",):
         return "YELLOW"
     if v in ("RECOVER",):
         return "ORANGE"
-    if v == "HOLD":
+    if v in ("PAUSE", "HOLD"):
         return "RED"
     return "YELLOW"  # INSUFFICIENT_DATA → caution, not invent GREEN
 

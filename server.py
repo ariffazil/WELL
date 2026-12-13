@@ -185,6 +185,8 @@ except ImportError:
 # ── Paths (re-export for external use) ────────────────────────────────────────
 import os as _os
 
+import surface_contract as _surface_contract  # T02: public output contract (one owner)
+
 STATE_PATH = Path(_os.environ.get("WELL_STATE_PATH", "/var/lib/well/state.json"))
 # Default aligned to LIVE organ 2026-09-29: the old default was /root/WELL/state.json —
 # a 2026-08-01 test fixture kept ticked by keepalive (environment=TEST). Any process
@@ -572,7 +574,7 @@ def _consequence_flow_view() -> dict[str, Any]:
             "band_seconds": 24 * 3600,
             "flow_factor": 0.0,
             "note": "consequence_flow unavailable (%s) — the kernel will assume the "
-                    "worst case rather than a painted number" % exc,
+            "worst case rather than a painted number" % exc,
         }
 
 
@@ -2475,35 +2477,9 @@ class WellSessionValidationMiddleware(_MiddlewareBase):
         # P1 CONFORMANCE (2026-07-26): Inject ClaimState/WitnessType/OrganType
         # into every WELL tool response by wrapping content text JSON.
         try:
-            # Determine organ type from tool name prefix
-            ot = "H_WELL"
-            if tool_name.startswith(("well_assess_reliability", "well_check_repair")):
-                ot = "M_WELL"
-            elif tool_name.startswith(
-                (
-                    "well_assess_metabolism",
-                    "well_compute_metabolic",
-                    "well_trace_lineage",
-                    "well_measure_gradient",
-                )
-            ):
-                ot = "C_WELL"
-            elif tool_name.startswith(
-                ("well_classify_substrate", "well_detect_boundary")
-            ):
-                ot = "G_WELL"
-            elif tool_name.startswith(
-                (
-                    "well_attest",
-                    "well_handoff",
-                    "well_registry",
-                    "well_signal",
-                    "well_system",
-                )
-            ):
-                ot = "FEDERATION"
-
-            # Parse the tool's output JSON from content
+            # T02 (FED-REPAIR-RUN2-20261212): the public boundary. Every tool result is
+            # translated here, once — legacy verdict keys and words become the signal
+            # enum — and the conformance block is added when absent.
             tc = getattr(result, "content", [])
             if tc and hasattr(tc[0], "text"):
                 import json as _json
@@ -2513,40 +2489,25 @@ class WellSessionValidationMiddleware(_MiddlewareBase):
                     if isinstance(tc[0].text, str)
                     else tc[0].text
                 )
-                if isinstance(domain, dict) and "_well_conformance" not in domain:
-                    # Auto-detect claim state
-                    cs = "HOLD"
-                    verdict = str(
-                        domain.get("verdict", domain.get("status", ""))
-                    ).upper()
-                    truth = str(domain.get("truth_class", "")).upper()
-                    if truth in ("LIVE", "OBSERVED", "VERIFIED"):
-                        cs = "OBSERVED"
-                    elif truth in ("INFERRED", "DERIVED") or verdict in (
-                        "STABLE",
-                        "OPTIMAL",
-                        "READY",
-                    ):
-                        cs = "QUALIFIED"
-                    elif domain.get("ok") is True or verdict in (
-                        "REGISTRY_PASS",
-                        "PASS",
-                        "OK",
-                    ):
-                        cs = "HYPOTHESIS"
-                    wt = (
-                        "HYBRID"
-                        if domain.get("telemetry") or truth in ("LIVE", "OBSERVED")
-                        else "AI"
-                    )
-                    domain["_well_conformance"] = {
-                        "claim_state": cs,
-                        "witness_type": wt,
-                        "organ_type": ot,
-                        "conformance_version": "v1.0",
-                        "conformant": True,
-                    }
+                if isinstance(domain, dict):
+                    domain, _surface_changes = _surface_contract.to_surface(domain)
+                    if "_well_conformance" not in domain:
+                        domain["_well_conformance"] = _conformance_block(
+                            domain, tool_name
+                        )
+                    # (the block itself is built by _conformance_block, above)
                     tc[0].text = _json.dumps(domain)
+                    # FastMCP also serialises the tool's return value as structured
+                    # content; that channel bypasses the text above — translate it too
+                    # (found by 555-ASI on the live build, 2026-12-12).
+                    for _attr in ("structured_content", "structuredContent"):
+                        _sc_raw = getattr(result, _attr, None)
+                        if isinstance(_sc_raw, dict):
+                            setattr(
+                                result,
+                                _attr,
+                                _surface_contract.to_surface(_sc_raw)[0],
+                            )
         except Exception:
             pass
 
@@ -4112,6 +4073,16 @@ def well_log(
     metrics = state.get("metrics", {})
 
     # ── Validate & clamp incoming readings ─────────────────────────
+    # T06: physically impossible input is REJECTED with a typed error, not
+    # silently clamped into a fake reading.
+    if sleep_hours is not None and sleep_hours < 0:
+        return {
+            "ok": False,
+            "error": "INVALID_INPUT",
+            "field": "sleep_hours",
+            "received": sleep_hours,
+            "message": "negative sleep duration is impossible; provide hours in [0, 24]",
+        }
     try:
         sleep_hours = _clamp(sleep_hours, 0, 24)
         sleep_debt_days = _clamp(sleep_debt_days, 0, 30)
@@ -6648,6 +6619,64 @@ def well_daily_brief(
 TTL_FRESH = 12  # hours -- GREEN
 TTL_WARN = 24  # hours -- YELLOW
 TTL_STALE = 48  # hours -- RED/STALE
+GOVERNANCE_EVIDENCE_PATH = Path("/root/.local/share/arifos/carry_forward.json")
+MACHINE_TELEMETRY_EXPIRY_HOURS = 0.5  # the canonical scorer's staleness gate (1800 s)
+GOVERNANCE_EVIDENCE_EXPIRY_HOURS = 24.0
+
+
+def _utcnow() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def substrate_freshness(
+    observed_at: Any,
+    expiry_hours: float,
+    now: datetime.datetime | None = None,
+    fresh_hours: float | None = None,
+    warn_hours: float | None = None,
+) -> dict[str, Any]:
+    """T03 (FED-REPAIR-RUN2-20261212): the ONE freshness function, per substrate.
+
+    age = now - observed (rises). ttl = expiry - now (falls; 0 once expired).
+    Each substrate is measured against its own observation and its own expiry, so a
+    fresh machine reading can never refresh an expired human one.
+    band: FRESH | WARN | STALE | EXPIRED | UNKNOWN (no observation).
+    """
+    fresh = expiry_hours / 4 if fresh_hours is None else fresh_hours
+    warn = expiry_hours / 2 if warn_hours is None else warn_hours
+    now = now or _utcnow()
+    age_hours = None
+    if observed_at:
+        try:
+            if isinstance(observed_at, (int, float)) and not isinstance(
+                observed_at, bool
+            ):
+                _t = datetime.datetime.fromtimestamp(observed_at, datetime.timezone.utc)
+            else:
+                _t = datetime.datetime.fromisoformat(
+                    str(observed_at).replace("Z", "+00:00")
+                )
+            if _t.tzinfo is None:
+                _t = _t.replace(tzinfo=datetime.timezone.utc)
+            age_hours = max(0.0, (now - _t).total_seconds()) / 3600
+        except (ValueError, TypeError, OverflowError, OSError):
+            age_hours = None
+    if age_hours is None:
+        band, ttl = "UNKNOWN", 0.0
+    elif age_hours > expiry_hours:
+        band, ttl = "EXPIRED", 0.0
+    else:
+        ttl = expiry_hours - age_hours
+        band = (
+            "FRESH" if age_hours <= fresh else "WARN" if age_hours <= warn else "STALE"
+        )
+    return {
+        "observed_at": observed_at if observed_at else None,
+        "age_hours": None if age_hours is None else round(age_hours, 3),
+        "ttl_hours": round(ttl, 3),
+        "band": band,
+        "expiry_hours": expiry_hours,
+    }
 
 
 # @mcp.tool() — REMOVED: KUTIP SAMPAH 2026-08-04. LEGACY ALIAS only. Use well_validate_vitality(mode="readiness").
@@ -6685,7 +6714,11 @@ def well_readiness(
     has_verified = _has_verified_telemetry(state)
     self_report_score = state.get("self_report_score")
     explicit_absent = ("self_report_score" in state) and (self_report_score is None)
-    hc_signals = ((state.get("human_checkin") or {}).get("signals") or []) if isinstance(state.get("human_checkin"), dict) else []
+    hc_signals = (
+        ((state.get("human_checkin") or {}).get("signals") or [])
+        if isinstance(state.get("human_checkin"), dict)
+        else []
+    )
     has_checkin_self = any(
         isinstance(sig, dict)
         and sig.get("provenance") == "self_reported"
@@ -6698,7 +6731,9 @@ def well_readiness(
         or has_checkin_self
     )
     score_publishable = (not insufficient) and (has_verified or has_human_provenance)
-    raw_score = self_report_score if self_report_score is not None else state.get("well_score")
+    raw_score = (
+        self_report_score if self_report_score is not None else state.get("well_score")
+    )
     score: float | None
     if score_publishable and raw_score is not None:
         try:
@@ -6709,29 +6744,46 @@ def well_readiness(
         score = None
     published_score = None if score is None else round(score, 1)
 
-    # Compute TTL
+    # T03 (FED-REPAIR-RUN2-20261212): one freshness function, three independent clocks.
+    # age_hours rises from the observation; ttl_hours is the time LEFT before expiry and
+    # falls. The old ttl_hours was an age wearing a ttl's name (999.0 when there was no
+    # data at all), and a fresh machine reading could make an expired human one look live.
     ts_str = state.get("last_successful_read") or state.get("signals_meta", {}).get(
         "injection_ts"
     )
-    ttl_hours = 999.0
-    if ts_str:
-        try:
-            ts = datetime.datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-            now = datetime.datetime.now(datetime.timezone.utc)
-            ttl_hours = max(0, (now - ts).total_seconds() / 3600)
-        except (ValueError, TypeError):
-            pass
+    _human_fr = substrate_freshness(
+        ts_str, expiry_hours=TTL_STALE, fresh_hours=TTL_FRESH, warn_hours=TTL_WARN
+    )
+    _ms_snap = _read_machine_state_snapshot()
+    _mach_fr = substrate_freshness(
+        _ms_snap.get("timestamp") if isinstance(_ms_snap, dict) else None,
+        expiry_hours=MACHINE_TELEMETRY_EXPIRY_HOURS,
+    )
+    try:
+        _gov_ts = (
+            GOVERNANCE_EVIDENCE_PATH.stat().st_mtime
+            if GOVERNANCE_EVIDENCE_PATH.exists()
+            else None
+        )
+    except OSError:
+        _gov_ts = None
+    _gov_fr = substrate_freshness(
+        _gov_ts, expiry_hours=GOVERNANCE_EVIDENCE_EXPIRY_HOURS
+    )
+    freshness = {"human": _human_fr, "machine": _mach_fr, "governance": _gov_fr}
+    age_hours = _human_fr["age_hours"]
+    ttl_hours = _human_fr["ttl_hours"]
 
     # Classify. No score is not a zero, and it is never GREEN or RED.
     # Grammar boundary (WELL != arifOS): WELL emits advisory postures
     # (PROCEED / SIMPLIFY / PAUSE_ADVISORY / INJECT_NEEDED), never constitutional HOLD.
-    if ttl_hours > TTL_STALE:
+    if age_hours is None or age_hours > TTL_STALE:
         color, action = "STALE", "INJECT_NEEDED"
     elif score is None:
         color, action = "UNKNOWN", "INJECT_NEEDED"
-    elif ttl_hours > TTL_WARN:
+    elif age_hours > TTL_WARN:
         color, action = "STALE", "INJECT_NEEDED"
-    elif ttl_hours > TTL_FRESH:
+    elif age_hours > TTL_FRESH:
         color, action = "YELLOW", "SIMPLIFY"
     elif score >= 75:
         color, action = "GREEN", "PROCEED"
@@ -6743,15 +6795,19 @@ def well_readiness(
     # Build reason
     reasons = []
     if color == "STALE":
-        reasons.append(f"No data for {ttl_hours:.0f}h")
+        reasons.append(
+            "No human reading on file"
+            if age_hours is None
+            else f"No data for {age_hours:.0f}h"
+        )
     elif color == "UNKNOWN":
         reasons.append("No operator reading")
     elif color == "RED":
-        reasons.append(f"Data is {ttl_hours:.0f}h old")
+        reasons.append(f"Data is {age_hours:.0f}h old")
     elif color == "YELLOW":
-        reasons.append(f"Data aging ({ttl_hours:.0f}h)")
+        reasons.append(f"Data aging ({age_hours:.0f}h)")
     else:
-        reasons.append(f"Fresh ({ttl_hours:.1f}h)")
+        reasons.append(f"Fresh ({age_hours:.1f}h)")
 
     if score is None:
         reasons.append("score withheld")
@@ -6771,11 +6827,11 @@ def well_readiness(
         from vitality_gate import vitality_gate as _vitality_gate
 
         gate = _vitality_gate(state=state)
-        g_verdict = str(gate.get("verdict", ""))
+        g_verdict = str(gate.get("readiness", gate.get("verdict", "")))
         # Gate can only tighten posture (never invent a greener color, never emit constitutional HOLD)
-        if g_verdict in ("HOLD", "RECOVER") and action in ("PROCEED", "SIMPLIFY"):
-            action = "PAUSE_ADVISORY" if g_verdict == "HOLD" else "SIMPLIFY"
-            color = "RED" if g_verdict == "HOLD" else "YELLOW"
+        if g_verdict in ("PAUSE", "RECOVER") and action in ("PROCEED", "SIMPLIFY"):
+            action = "PAUSE_ADVISORY" if g_verdict == "PAUSE" else "SIMPLIFY"
+            color = "RED" if g_verdict == "PAUSE" else "YELLOW"
             reasons.append(
                 f"gate={g_verdict}/{gate.get('weakest_substrate')} "
                 f"({(gate.get(gate.get('weakest_substrate') or '', {}) or {}).get('state', '?')})"
@@ -6789,7 +6845,11 @@ def well_readiness(
             color = "YELLOW"
             reasons.append("gate=INSUFFICIENT_DATA")
     except Exception as _gate_err:  # pragma: no cover -- gate is advisory
-        gate = {"error": str(_gate_err), "verdict": "UNAVAILABLE"}
+        gate = {
+            "error": str(_gate_err),
+            "readiness": "UNAVAILABLE",
+            "signal": "UNKNOWN",
+        }
 
     # Standard readiness envelope (Priority 3) -- substrates separated
     envelope: dict[str, Any] = {}
@@ -6823,9 +6883,12 @@ def well_readiness(
             interaction=subs["interaction"],
             governance=subs["governance"],
             measured_at=ts_str,
+            age_hours=round(age_hours, 1) if age_hours is not None else None,
             ttl_hours=round(ttl_hours, 1),
+            freshness=freshness,
             vitality_gate={
-                "verdict": gate.get("verdict"),
+                "readiness": gate.get("readiness", gate.get("verdict")),
+                "signal": gate.get("signal", "UNKNOWN"),
                 "weakest_substrate": gate.get("weakest_substrate"),
                 "peace_condition": gate.get("peace_condition"),
                 "H_WELL": (gate.get("H_WELL") or {}).get("state"),
@@ -6897,6 +6960,8 @@ def well_readiness(
             "color": color,
             "score": published_score,
             "ttl_hours": round(ttl_hours, 1),
+            "age_hours": round(age_hours, 1) if age_hours is not None else None,
+            "freshness": freshness,
             "action": action,
             "risk_level": readiness_risk,
             "deprecated": True,
@@ -6911,6 +6976,8 @@ def well_readiness(
         "color": color,
         "score": published_score,
         "ttl_hours": round(ttl_hours, 1),
+        "age_hours": round(age_hours, 1) if age_hours is not None else None,
+        "freshness": freshness,
         "action": action,
         "risk_level": readiness_risk,
         "reason": " | ".join(reasons),
@@ -6925,7 +6992,8 @@ def well_readiness(
         "schema": "well_readiness_envelope.v1",
         "biometric": published_bio,
         "vitality_gate": {
-            "verdict": gate.get("verdict"),
+            "readiness": gate.get("readiness", gate.get("verdict")),
+            "signal": gate.get("signal", "UNKNOWN"),
             "weakest_substrate": gate.get("weakest_substrate"),
             "peace_condition": gate.get("peace_condition"),
             "H_WELL": (gate.get("H_WELL") or {}).get("state"),
@@ -6936,7 +7004,7 @@ def well_readiness(
         }
         if gate
         else None,
-        "freshness": _well_observation_band(state)[
+        "observation_band": _well_observation_band(state)[
             "band"
         ],  # derived from reading age, not the stored label
         "confidence": published_confidence,
@@ -7036,10 +7104,17 @@ def well_machine_state(
         verdict = "CRITICAL"
         mode = "suspended"
 
+    # T01 (2026-12-12): m_well_verdict/m_well_score = HOST SUBSTRATE truth from
+    # THE canonical scorer. This tool's model/API-reliability instrument keeps
+    # its own names — two instruments were colliding on one key and agents read
+    # model failure as machine substrate failure (the CRITICAL-vs-AMBER bug).
+    _canon_ws = _mwell_assess_snapshot(_read_machine_state_snapshot())
     result = {
         "ok": True,
-        "m_well_verdict": verdict,
-        "m_well_score": score,
+        "m_well_verdict": _canon_ws["signal"],
+        "m_well_score": _canon_ws["score"] if _canon_ws["score"] is not None else 0,
+        "model_reliability_verdict": verdict,
+        "model_reliability_score": score,
         "mode": mode,
         "metrics": machine_metrics,
         "security_flags": machine_metrics.get("security_flags", []),
@@ -7272,32 +7347,36 @@ def well_coupled_readiness(
     if _scenario_provided:
         # Simple scenario scoring: energy - load = capacity
         _energy = (
-            energy_level
-            if energy_level is not None
-            else cognitive.get("energy_level", 5)
+            energy_level if energy_level is not None else cognitive.get("energy_level")
         )
-        _load = duty_load if duty_load is not None else cognitive.get("duty_load", 5)
+        _load = duty_load if duty_load is not None else cognitive.get("duty_load")
         _clarity = (
-            role_clarity
-            if role_clarity is not None
-            else cognitive.get("role_clarity", 5)
+            role_clarity if role_clarity is not None else cognitive.get("role_clarity")
         )
         _purpose = (
             purpose_alignment
             if purpose_alignment is not None
-            else cognitive.get("purpose_alignment", 5)
+            else cognitive.get("purpose_alignment")
         )
-        _scenario_score = (
-            (_energy * 0.3) + ((10 - _load) * 0.3) + (_clarity * 0.2) + (_purpose * 0.2)
-        )
-        if _scenario_score >= 7.5:
-            h_verdict = "OPTIMAL"
-        elif _scenario_score >= 5.0:
-            h_verdict = "FUNCTIONAL"
-        elif _scenario_score >= 3.0:
-            h_verdict = "DEGRADED"
+        if None in (_energy, _load, _clarity, _purpose):
+            # T06 (WELL-REALITY-CLOSURE-20261212): missing evidence is UNKNOWN —
+            # never a fabricated 5/10 neutral default (absence ≠ homeostasis).
+            h_verdict = "UNKNOWN"
         else:
-            h_verdict = "LOW_CAPACITY"
+            _scenario_score = (
+                (_energy * 0.3)
+                + ((10 - _load) * 0.3)
+                + (_clarity * 0.2)
+                + (_purpose * 0.2)
+            )
+            if _scenario_score >= 7.5:
+                h_verdict = "OPTIMAL"
+            elif _scenario_score >= 5.0:
+                h_verdict = "FUNCTIONAL"
+            elif _scenario_score >= 3.0:
+                h_verdict = "DEGRADED"
+            else:
+                h_verdict = "LOW_CAPACITY"
 
     # Metabolic flux override -- thermodynamic threshold check
     flux = _compute_metabolic_flux(h_state)
@@ -7622,7 +7701,20 @@ def _validate_machine_telemetry(telemetry: Any) -> tuple[bool, str, dict[str, An
         )
 
     verdict = telemetry.get("m_well_verdict")
-    allowed_verdicts = {"STABLE", "STRAINED", "DEGRADED", "CRITICAL", "HEALTHY"}
+    # T01/T02 (2026-12-12): canonical signal enum added — enrichment now emits
+    # GREEN/AMBER/RED/UNKNOWN from _mwell_assess_snapshot. Legacy gate words
+    # kept for backward compat with pre-T01 producers.
+    allowed_verdicts = {
+        "STABLE",
+        "STRAINED",
+        "DEGRADED",
+        "CRITICAL",
+        "HEALTHY",
+        "GREEN",
+        "AMBER",
+        "RED",
+        "UNKNOWN",
+    }
     if verdict not in allowed_verdicts:
         return False, f"Invalid or missing m_well_verdict: {verdict}", {}
 
@@ -10770,42 +10862,76 @@ WELL_BOUNDARY_NOTICE = (
 # ── Constitutional verdict → advisory signal mapping ───────────────────────────
 # WELL is advisory-only (biological_substrate). It observes, assesses, and signals
 # -- but never adjudicates. All legacy verdicts are translated into advisory signals.
-_WELL_ADVISORY_SIGNAL_MAP: dict[str, str] = {
-    "SEAL": "stable_signal",
-    "PASS": "stable_signal",
-    "WELL_PASS": "stable_signal",
-    "PROVISIONAL": "recovery_needed",
-    "HOLD": "readiness_low",
-    "WARN": "unsafe_to_interpret",
-    "VOID": "unsafe_to_interpret",
-    "VOID_TELEMETRY": "unsafe_to_interpret",
-    "UNKNOWN": "insufficient_context",
-    "FAIL": "unsafe_to_interpret",
-    "NOMINAL": "stable_signal",
-    "WARNING": "readiness_low",
-    "COMPULSORY_REALLOCATION": "readiness_low",
-    "SYSTEM_HOLD": "unsafe_to_interpret",
-    "888-HOLD": "readiness_low",
-    "QUALIFY": "recovery_needed",
-    "SABAR": "recovery_needed",
-    "CLEAN": "stable_signal",
-    "DIRTY": "unsafe_to_interpret",
-    "HEALTHY": "stable_signal",
-    "FRAGMENTED": "unsafe_to_interpret",
-    "PRESERVED": "stable_signal",
-    "PAUSED": "readiness_low",
-    "ADVISORY_READY": "stable_signal",
-    "PROCEED": "stable_signal",
-    "REDUCE_LOAD": "recovery_needed",
-    "RECOVER": "recovery_needed",
-    "DEFER": "recovery_needed",
-    "ADVISORY_BLOCKED": "unsafe_to_interpret",
-}
+_WELL_ADVISORY_SIGNAL_MAP: dict[str, str] = dict(_surface_contract.LEGACY_SIGNAL_MAP)
 
 
 def _verdict_to_signal(verdict: str) -> str:
-    """Map any internal verdict string to a WELL advisory signal."""
-    return _WELL_ADVISORY_SIGNAL_MAP.get(str(verdict).upper(), "insufficient_context")
+    """Map any internal verdict string to a WELL advisory signal (the tracker enum).
+
+    T02 (FED-REPAIR-RUN2-20261212): one owner for the word map — surface_contract.
+    It returns the uppercase enum GREEN | AMBER | RED | UNKNOWN; the old lowercase
+    values made one surface emit `green` from one tool and `GREEN` from another.
+    """
+    return _surface_contract.legacy_to_signal(verdict) or "UNKNOWN"
+
+
+def _organ_type_for_tool(tool_name: str) -> str:
+    """Organ type by tool-name prefix (P1 conformance, 2026-07-26).
+
+    T12 (FED-REPAIR-RUN2-20261212): the machine tools diagnose / recommend were
+    falling through to the H_WELL default — a machine reading tagged as a human one.
+    """
+    if tool_name.startswith(
+        (
+            "well_assess_reliability",
+            "well_check_repair",
+            "well_machine_diagnose",
+            "well_machine_recommend",
+        )
+    ):
+        return "M_WELL"
+    if tool_name.startswith(
+        (
+            "well_assess_metabolism",
+            "well_compute_metabolic",
+            "well_trace_lineage",
+            "well_measure_gradient",
+        )
+    ):
+        return "C_WELL"
+    if tool_name.startswith(("well_classify_substrate", "well_detect_boundary")):
+        return "G_WELL"
+    if tool_name.startswith(
+        ("well_attest", "well_handoff", "well_registry", "well_signal", "well_system")
+    ):
+        return "FEDERATION"
+    return "H_WELL"
+
+
+def _conformance_block(domain: dict, tool_name: str) -> dict:
+    """P1 conformance: ClaimState / WitnessType / OrganType for one tool result.
+
+    T02: an undetected claim state is UNKNOWN — never a constitutional verdict word.
+    """
+    cs = "UNKNOWN"
+    truth = str(domain.get("truth_class", "")).upper()
+    state = str(
+        domain.get("signal", domain.get("state", domain.get("status", "")))
+    ).upper()
+    if truth in ("LIVE", "OBSERVED", "VERIFIED"):
+        cs = "OBSERVED"
+    elif truth in ("INFERRED", "DERIVED") or state in ("STABLE", "OPTIMAL", "READY"):
+        cs = "QUALIFIED"
+    elif domain.get("ok") is True or state in ("REGISTRY_PASS", "PASS", "OK", "GREEN"):
+        cs = "HYPOTHESIS"
+    wt = "HYBRID" if domain.get("telemetry") or truth in ("LIVE", "OBSERVED") else "AI"
+    return {
+        "claim_state": cs,
+        "witness_type": wt,
+        "organ_type": _organ_type_for_tool(tool_name),
+        "conformance_version": "v1.0",
+        "conformant": True,
+    }
 
 
 def _omega_well_output(
@@ -10813,7 +10939,8 @@ def _omega_well_output(
     stage: str,
     lane: str,
     mode: str,
-    verdict: str = "HOLD",
+    verdict: str = "UNKNOWN",  # T02: was "HOLD" — a kernel word leaked as the
+    # DEFAULT into tool outputs. WELL emits the signal enum, never a verdict.
     data: dict[str, Any] | None = None,
     federation_state: dict[str, Any] | None = None,
     constitutional_compliance: dict[str, Any] | None = None,
@@ -10843,15 +10970,15 @@ def _omega_well_output(
     calm_state = "observed"
     if telemetry_status in ("absent", "unknown"):
         calm_state = "unknown"
-        if signal == "stable_signal":
-            signal = "insufficient_context"
+        if signal == "GREEN":
+            signal = "UNKNOWN"
     elif telemetry_status == "stale":
         calm_state = "assumed"
-        if signal == "stable_signal":
-            signal = "recovery_needed"
+        if signal == "GREEN":
+            signal = "AMBER"
 
-    if not ok and signal == "stable_signal":
-        signal = "insufficient_context"
+    if not ok and signal == "GREEN":
+        signal = "UNKNOWN"
         if str(verdict).upper() == "PASS":
             verdict = "WARN"
 
@@ -10864,9 +10991,9 @@ def _omega_well_output(
         "telemetry_status": telemetry_status,
         "constitutional_boundary_notice": (
             "WELL is advisory-only. It observes biological substrate state and signals "
-            "readiness -- but NEVER adjudicates constitutional verdicts. "
-            "Use `signal` (not `verdict`) for all downstream logic. "
-            "arifOS 888_JUDGE is the sole constitutional authority."
+            "readiness -- it never adjudicates. Constitutional judgment belongs "
+            "to arifOS 888_JUDGE, the sole constitutional authority. "
+            "Use `signal` for all downstream logic."
         ),
         "Ω": {
             "stage": stage,
@@ -10883,11 +11010,11 @@ def _omega_well_output(
         "aaa": {
             "federation_state": federation_state or {},
             "risk_tier": "T0"
-            if signal == "stable_signal"
+            if signal == "GREEN"
             else "T1"
-            if signal == "recovery_needed"
+            if signal == "AMBER"
             else "T3"
-            if signal == "readiness_low"
+            if signal == "RED"
             else "T5",
             "agent_status": "active" if ok else "degraded",
         },
@@ -10938,14 +11065,20 @@ def _to_federation_output(
     # If no signal but we have a verdict, derive signal (covers raw flux data paths)
     if signal is None and verdict:
         signal = _verdict_to_signal(verdict)
-    if not ok and signal == "stable_signal":
-        signal = "insufficient_context"
+    if not ok and signal == "GREEN":
+        signal = "UNKNOWN"
         if str(verdict).upper() == "PASS":
             verdict = "WARN"
 
     # Use signal for uncertainty mapping if available, else fall back to verdict
     _uncertainty_key = signal if signal else verdict
     uncertainty_map = {
+        # T02 enum signals
+        "GREEN": 0.05,
+        "AMBER": 0.25,
+        "RED": 0.75,
+        "UNKNOWN": 0.50,
+        # legacy verdict-word inputs (translated, never emitted)
         "stable_signal": 0.05,
         "SEAL": 0.05,
         "PASS": 0.05,
@@ -10982,11 +11115,7 @@ def _to_federation_output(
         constraints.append(f"error: {data['error']}")
 
     recommended_next_organ = None
-    if (
-        signal in ("readiness_low", "unsafe_to_interpret")
-        or verdict in ("HOLD", "WARN", "VOID")
-        or not ok
-    ):
+    if signal in ("AMBER", "RED") or verdict in ("HOLD", "WARN", "VOID") or not ok:
         recommended_next_organ = "arifOS"
     elif tool_name in ("well_assess_metabolism", "well_assess_livelihood"):
         recommended_next_organ = "WEALTH"
@@ -12424,16 +12553,24 @@ def _build_machine_enrichment() -> dict[str, Any]:
     )
     hysteresis_samples = int(_hyst_match.group(2)) if _hyst_match else 0
 
+    # T01: one canonical scorer feeds every consumer (reliability included).
+    _canon_mw = _mwell_assess_snapshot(ms)
+
     enrichment.update(
         {
-            "m_well_verdict": gate_state,
-            "m_well_score": gate.get("rank", 0) * 25,
+            # T01/T02: enum signal from THE canonical scorer (was vitality-gate
+            # word: CRITICAL/DEGRADED/...). gate_state kept as informational.
+            "m_well_verdict": _canon_mw["signal"],
+            "m_well_score": _canon_mw["score"] if _canon_mw["score"] is not None else 0,
+            "m_well_issues": _canon_mw["issues"],
+            "m_well_state_digest": _canon_mw["state_digest"],
+            "gate_state": gate_state,
             "has_telemetry": True,
             "telemetry_source": "prometheus://node-exporter+vitality_gate",
             "telemetry_status": "FULL",
             "telemetry_age_seconds": round(gate.get("_age_hours", 0) * 3600, 1),
             "samples_for_hysteresis": hysteresis_samples or 2,
-            "risk_level": _risk_map.get(gate_state, "UNKNOWN"),
+            "risk_level": _canon_mw["signal"],
             "cpu_idle_pct": round(cpu.get("idle_pct") or 0, 1),
             "iowait_pct": round(cpu.get("iowait_pct") or 0, 1),
             "mem_available_pct": round(avail_gib / max(total_gib, 1) * 100, 1),
@@ -12526,7 +12663,46 @@ def _read_machine_state_delta(field: str, default: Any = None) -> Any:
     return _read_machine_state_field(field, default)
 
 
+def _read_machine_state_snapshot() -> dict[str, Any]:
+    """Read the FULL machine_state.json snapshot — canonical scorer input (T01)."""
+    import json as _json_rs
+    from pathlib import Path as _PathRs
+
+    try:
+        p = _PathRs(
+            _os.environ.get(
+                "WELL_MACHINE_STATE_PATH", "/var/lib/well/machine_state.json"
+            )
+        )
+        if not p.exists():
+            return {}
+        v = _json_rs.loads(p.read_text())
+        return v if isinstance(v, dict) else {}
+    except Exception:
+        return {}
+
+
 # @mcp.tool() REMOVED — KUTIP SAMPAH W3 numerological alias()
+# ═══ T01: THE single M-WELL scorer lives in mwell_scorer.py (one owner) ═══════
+# diagnose / reliability / recommend / vitality_gate all import the same function.
+from mwell_scorer import (  # noqa: E402
+    SIGNAL_ORDER as _MWELL_SIGNAL_ORDER,
+    assess_snapshot as _mwell_assess_snapshot,
+    worse as _mwell_worse,
+)
+
+
+def _mwell_block(ms: Any) -> dict[str, Any]:
+    """T01: the one machine answer every M-WELL tool publishes under the same key."""
+    c = _mwell_assess_snapshot(ms)
+    return {
+        "signal": c["signal"],
+        "score": c["score"],
+        "issues": list(c["issues"]),
+        "state_digest": c["state_digest"],
+    }
+
+
 def well_000_ops(
     mode: str = "health",
     ctx: Context | None = None,
@@ -12543,16 +12719,19 @@ def well_000_ops(
         # instead of well_get_health() → state.json (human self-report).
         # _well_assess_machine_telemetry() → machine_state.json is sensor-verified.
         res = _well_assess_machine_telemetry()
-        return _omega_well_output(
-            ok=res.get("verdict") in ("PASS", "SEAL", "OPTIMAL", "STABLE"),
-            stage="000_OPS",
-            lane="AGI",
-            mode="health",
-            verdict="SEAL"
-            if res.get("verdict") in ("PASS", "SEAL", "OPTIMAL", "STABLE")
-            else "HOLD",
-            data=res,
-        )
+        # T01/T02 (FED-REPAIR-RUN2-20261212): the inner envelope already carries the
+        # canonical signal and issues. It used to be wrapped a second time with ok and
+        # a verdict re-derived from a "verdict" key that envelope never had — so ok was
+        # always False and a healthy machine read as unknown.
+        out = dict(res)
+        out["Ω"] = {**(res.get("Ω") or {}), "stage": "000_OPS", "mode": "health"}
+        out["arifos"] = {
+            **(res.get("arifos") or {}),
+            "stage": "000_OPS",
+            "signal": res.get("signal", "UNKNOWN"),
+        }
+        out["m_well"] = _mwell_block(_read_machine_state_snapshot())
+        return out
     if mode == "consent":
         res = well_consent_status(ctx=ctx)
         return _omega_well_output(
@@ -12831,27 +13010,28 @@ def _well_assess_machine_telemetry() -> dict[str, Any]:
         warnings.append(f"Docker container(s) not healthy: {unhealthy_docker}")
 
     zombies = ms.get("zombies", 0)
+    # the collector may store an int count or a dict ({"count": N}) — as in the scorer
+    if isinstance(zombies, dict):
+        zombies = zombies.get("count", ms.get("zombie_count", 0))
+    try:
+        zombies = int(zombies or 0)
+    except (TypeError, ValueError):
+        zombies = 0
     if zombies > 20:
         issues.append(f"Zombie processes CRITICAL: {zombies}")
     elif zombies > 5:
         warnings.append(f"Zombie processes: {zombies}")
 
-    # ── Verdict ──
-    any_critical = any("CRITICAL" in i for i in issues)
-    any_degraded = any("DEGRADED" in i for i in issues) or dead_services
-
-    if any_critical:
-        verdict = "CRITICAL"
-        score = 20
-    elif any_degraded:
-        verdict = "DEGRADED"
-        score = 50
-    elif warnings:
-        verdict = "HEALTHY"
-        score = 80
-    else:
-        verdict = "HEALTHY"
-        score = 100
+    # ── T01 (FED-REPAIR-RUN2-20261212): THE single M-WELL scorer decides severity ──
+    # This function keeps its display detail and its non-severity warnings. Signal,
+    # score, issues and digest come from _mwell_assess_snapshot — which now carries the
+    # rules this block used to apply — so no tool can answer CRITICAL here while
+    # diagnose / recommend answer AMBER for the very same snapshot.
+    _canon = _mwell_assess_snapshot(ms)
+    verdict = _canon["signal"]
+    score = _canon["score"] if _canon["score"] is not None else 0
+    issues = list(_canon["issues"])
+    any_critical = verdict == "RED"
 
     return _omega_well_output(
         ok=not any_critical,
@@ -13174,7 +13354,7 @@ def well_machine_diagnose(
                     "blast_radius": _a["risk"],
                     "reversible": _a["reversible"],
                     "requires_approval": _a["requires_approval"],
-                    "route_to": "888_HOLD"
+                    "route_to": "arifOS arif_judge"
                     if _a["requires_approval"]
                     else "A-FORGE forge_shell",
                 }
@@ -13191,7 +13371,9 @@ def well_machine_diagnose(
     if isinstance(_cpu_psi, (int, float)):
         if _cpu_psi > 40.0:
             severity = "RED" if severity == "RED" else "AMBER"
-            issues.append(f"CPU PSI contention high: cpu_some_avg10={_cpu_psi:.1f}% (>40%)")
+            issues.append(
+                f"CPU PSI contention high: cpu_some_avg10={_cpu_psi:.1f}% (>40%)"
+            )
             recommendations.append(
                 {
                     "issue": f"CPU PSI some_avg10 at {_cpu_psi:.1f}% (>40% contention threshold)",
@@ -13330,18 +13512,28 @@ def well_machine_diagnose(
     metric_coverage.pop("aggregate", None)
 
     # ── Signal (REFLECT_ONLY: no constitutional verdict) ──
+    # T01: _mwell_assess_snapshot is the SINGLE severity source — the sections
+    # above are display detail and can no longer diverge from other tools.
+    # T02: `verdict` carries the WELL signal enum, never kernel words.
+    _canon = _mwell_assess_snapshot(ms)
+    severity = _canon["signal"]
+    issues = list(_canon["issues"])
     if severity == "RED":
         signal_state = "recovery_needed"
-        verdict = "HOLD"
+        verdict = "RED"
         overall = "Machine requires immediate attention"
     elif severity == "AMBER":
         signal_state = "recovery_needed"
-        verdict = "REDUCE_LOAD"
+        verdict = "AMBER"
         overall = f"Machine operational but has {len(issues)} issues to address"
-    else:
+    elif severity == "GREEN":
         signal_state = "nominal"
-        verdict = "PROCEED"
+        verdict = "GREEN"
         overall = "Machine is healthy -- no issues detected"
+    else:
+        signal_state = "unobserved"
+        verdict = "UNKNOWN"
+        overall = "Machine telemetry unavailable or stale"
 
     # ── P1 TARGET IDENTITY (well-evidence-honesty/v1 · FI-008 2026-11-25) ───
     # A diagnosis payload must name the host it describes (two VPSs exist) and
@@ -13369,12 +13561,12 @@ def well_machine_diagnose(
         "collector_version": ms.get("collector_version") or ms.get("schema"),
         "telemetry_timestamp": ms.get("timestamp"),
         "telemetry_age_seconds": round(age_s, 1),
-        "state_digest": ("sha256:" + _state_digest) if _state_digest else None,
+        "state_digest": _canon["state_digest"],
         "digest_scope": "machine_state.json",
         "contract": "well-evidence-honesty/v1",
     }
 
-    return _omega_well_output(
+    out = _omega_well_output(
         ok=(severity != "RED"),
         stage="M_DIAGNOSE",
         lane="AGI",
@@ -13383,7 +13575,8 @@ def well_machine_diagnose(
         data={
             "overall": overall,
             "severity": severity,
-            "signal": signal_state,
+            "signal": severity,
+            "signal_state": signal_state,
             "condition": "ADVISORY",
             "target": target_block,
             "readiness": readiness_block,
@@ -13414,6 +13607,8 @@ def well_machine_diagnose(
             "observed" if age_s < 600 else "stale" if age_s < 14400 else "absent"
         ),
     )
+    out["m_well"] = _mwell_block(ms)
+    return out
 
 
 @mcp.tool()
@@ -13467,21 +13662,15 @@ def well_machine_recommend(
     _disk_recon = _de_mr.reconcile(_disk_ev_mr, _live_used_mr)
 
     # 2026-11-15 fix: the advisory signal must match the data this function just
-    # read. Disk >=90%, memory PSI some >=20, or PSI full >=5 means the machine
-    # needs recovery work -- PROCEED/stable_signal/T0 contradicted the evidence.
-    _disk_pct_mr = (ms.get("disk", {}) or {}).get("root_used_pct", 0) or 0
-    _mem_psi_full10_mr = pressure.get("memory_full_avg10", 0) or 0
-    _needs_recovery_mr = bool(
-        _disk_pct_mr >= 90 or mem_psi >= 20 or _mem_psi_full10_mr >= 5
-    )
+    # read. T01: the recovery condition now comes from THE canonical scorer, so
+    # zombie/unhealthy-container/service evidence can no longer be silently
+    # excluded from the binding constraint (the PROCEED-despite-zombies leak).
+    _canon_mr = _mwell_assess_snapshot(ms)
+    _needs_recovery_mr = _canon_mr["signal"] in ("AMBER", "RED")
     _verdict_mr = "RECOVER" if _needs_recovery_mr else "PROCEED"
     _binding_mr = (
-        f"disk {_disk_pct_mr:.0f}% used"
-        if _disk_pct_mr >= 90
-        else f"mem PSI some={mem_psi:.1f} full={_mem_psi_full10_mr:.1f}"
-        if _needs_recovery_mr
-        else "no binding machine constraint"
-    )
+        _canon_mr["issues"][0] if _canon_mr["issues"] else None
+    ) or "no binding machine constraint"
 
     RECOMMENDATIONS = {
         "swap": {
@@ -13624,11 +13813,11 @@ def well_machine_recommend(
             stage="M_RECOMMEND",
             lane="AGI",
             mode="recommend",
-            verdict="HOLD",
+            verdict="UNKNOWN",
             error=f"Unknown issue_type {issue_type!r}. Valid: {list(RECOMMENDATIONS.keys())}",
         )
 
-    return _omega_well_output(
+    out = _omega_well_output(
         telemetry_status="present",
         ok=True,
         stage="M_RECOMMEND",
@@ -13645,6 +13834,8 @@ def well_machine_recommend(
             "w0": "WELL recommends. arifOS judges. A-FORGE executes.",
         },
     )
+    out["m_well"] = _mwell_block(ms)
+    return out
 
 
 # ── ALIAS_REGISTRY -- Ω-WELL stage aliases → canonical tool mappings ────────────
@@ -15486,9 +15677,10 @@ try:
             "PLAUSIBLE": "HYPOTHESIS",
             "ESTIMATE": "HYPOTHESIS",
             "HYPOTHESIS": "HYPOTHESIS",
-            "UNKNOWN": "HOLD",
+            # T02: HOLD is a kernel word — WELL claims are UNKNOWN, not HOLD.
+            "UNKNOWN": "UNKNOWN",
         }
-        claim_state = _claim_map.get(tag, "HOLD")
+        claim_state = _claim_map.get(tag, "UNKNOWN")
         # WitnessType: AI unless sensor/telemetry present
         has_telemetry = bool(
             domain.get("telemetry")
@@ -15505,6 +15697,10 @@ try:
             or tool_name.startswith("well_medical")
         ):
             organ_type = "H_WELL"
+        elif tool_name.startswith("well_machine_diagnose") or tool_name.startswith(
+            "well_machine_recommend"
+        ):
+            organ_type = "M_WELL"
         elif tool_name.startswith("well_assess_reliability") or tool_name.startswith(
             "well_check_repair"
         ):
@@ -16175,6 +16371,24 @@ if __name__ == "__main__":
         )
 
     async def health_handler(request):
+        # §3.1 FIX-13 (WELL_ARIFOS_CONTRACT v2): requests proxied through Caddy
+        # carry X-Forwarded-For and get the PUBLIC SUBSET only — identity hashes,
+        # substrate telemetry, honesty banners and lane views stay loopback-only.
+        # Restored 2026-12-12 (333-AGI zen pass): the gate added in e9da7c0 was
+        # lost in the 71ef8df health_handler rewrite; public /health over-disclosed.
+        if request.headers.get("x-forwarded-for"):
+            _pub_cls = _classify_well_state(_load_state())
+            _pub_status = (
+                "healthy"
+                if _pub_cls["well_ok"]
+                and _pub_cls.get("well_signal", "WELL_HOLD") == "WELL_PASS"
+                else "degraded"
+            )
+            if _compute_well_commits()["drift"]:
+                _pub_status = "degraded"
+            return JSONResponse(
+                {"status": _pub_status, "organ": "WELL", "version": WELL_VERSION}
+            )
         try:
             with open(".identity_hash", "r") as f:
                 identity_hash = f.read().strip()
@@ -17232,7 +17446,10 @@ def well_measure_gradient(
     )
 
 
-@mcp.tool()
+# @mcp.tool() REMOVED (T04 WELL-REALITY-CLOSURE-20261212): v1-era tool that was
+# hidden-from-tools/list but still callable — the ABI leak external connectors
+# exploited (stale manifests called it successfully). Plain function kept for
+# internal callers; MCP surface now returns Unknown tool for this name.
 def well_assess_metabolism(
     mode: str = "human",  # Canonical biological substrate metabolism. Valid modes: human, machine, coupled, bio, material, institution, info, symbolic.
     subject: str | None = None,
@@ -17458,6 +17675,29 @@ def _get_live_apex_scalars() -> dict:
     return scalars
 
 
+def _reject_out_of_range(
+    *fields: tuple[str, Any, float, float],
+) -> dict[str, Any] | None:
+    """T06: refuse an impossible numeric input, naming the field. None when all valid."""
+    for name, value, lo, hi in fields:
+        if value is None:
+            continue
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+        if not ok or not (lo <= float(value) <= hi):
+            return {
+                "ok": False,
+                "error": "INVALID_INPUT",
+                "field": name,
+                "received": value,
+                "valid_range": [lo, hi],
+                "message": (
+                    f"{name}={value!r} is outside [{lo}, {hi}]; "
+                    "provide a physically possible value"
+                ),
+            }
+    return None
+
+
 @mcp.tool()
 def well_assess_homeostasis(
     mode: str = "sleep",  # CHAOS FIX: "empathize" not in VALID_MODES ["sleep","cognitive","stress","vitality","circadian","fatigue"]; sleep is implemented
@@ -17572,6 +17812,15 @@ def well_assess_homeostasis(
     # Imported locally so the module stays loadable without import-order risk
     # in a 21k-line server; sys.modules caches it after first call.
     import decision_lattice as _dl
+
+    # T06 (FED-REPAIR-RUN2-20261212): an impossible input is REFUSED with a typed
+    # error naming the field — never clamped into a plausible-looking reading.
+    _bad_input = _reject_out_of_range(
+        ("sleep_hours", sleep_hours, 0.0, 24.0),
+        ("sleep_debt_days", sleep_debt_days, 0.0, 14.0),
+    )
+    if _bad_input is not None:
+        return _bad_input
 
     mode = mode.lower() if isinstance(mode, str) else mode
     VALID_MODES = [
@@ -17833,7 +18082,9 @@ def well_assess_homeostasis(
 
         return _to_federation_output(
             _omega_well_output(
-                ok=status in ("OPTIMAL", "STABLE") and route_signal == "PROCEED",
+                # T07: ok = the assessment itself completed. Substrate truth is
+                # carried by status/verdict/signal fields, never by ok.
+                ok=True,
                 stage="222_SLEEP",
                 lane="AGI",
                 mode="sleep",
@@ -18528,7 +18779,9 @@ def well_assess_homeostasis(
 
         return _to_federation_output(
             _omega_well_output(
-                ok=status in ("OPTIMAL", "STABLE") and route_signal == "PROCEED",
+                # T07: ok = the assessment itself completed. Substrate truth is
+                # carried by status/verdict/signal fields, never by ok.
+                ok=True,
                 stage="666_HEART",
                 lane="ASI",
                 mode="fatigue",
@@ -18825,7 +19078,8 @@ def well_validate_vitality(
         gate = _vitality_gate(state=_state if isinstance(_state, dict) else None)
         if isinstance(result, dict):
             result["vitality_gate"] = {
-                "verdict": gate.get("verdict"),
+                "readiness": gate.get("readiness", gate.get("verdict")),
+                "signal": gate.get("signal", "UNKNOWN"),
                 "weakest_substrate": gate.get("weakest_substrate"),
                 "peace_condition": gate.get("peace_condition"),
                 "H_WELL": gate.get("H_WELL"),
@@ -18837,8 +19091,8 @@ def well_validate_vitality(
             }
             # Surface decision-class interaction: C4/C5 + weak gate → advisory hold
             dc = (decision_class or "").upper()
-            if dc in ("C4", "C5") and gate.get("verdict") in (
-                "HOLD",
+            if dc in ("C4", "C5") and gate.get("readiness", gate.get("verdict")) in (
+                "PAUSE",
                 "RECOVER",
                 "INSUFFICIENT_DATA",
                 "REDUCE_LOAD",
@@ -18846,7 +19100,8 @@ def well_validate_vitality(
                 result["decision_fitness"] = {
                     "fit_for_class": False,
                     "decision_class": dc,
-                    "gate_verdict": gate.get("verdict"),
+                    "gate_readiness": gate.get("readiness", gate.get("verdict")),
+                    "gate_signal": gate.get("signal", "UNKNOWN"),
                     "advisory": (
                         "Conditions unsuitable for this decision class now. "
                         "Preserve work; repair weakest substrate; reassess."
@@ -18854,9 +19109,11 @@ def well_validate_vitality(
                 }
             elif dc:
                 result["decision_fitness"] = {
-                    "fit_for_class": gate.get("verdict") in ("PROCEED", "REDUCE_LOAD"),
+                    "fit_for_class": gate.get("readiness", gate.get("verdict"))
+                    in ("PROCEED", "REDUCE_LOAD"),
                     "decision_class": dc,
-                    "gate_verdict": gate.get("verdict"),
+                    "gate_readiness": gate.get("readiness", gate.get("verdict")),
+                    "gate_signal": gate.get("signal", "UNKNOWN"),
                 }
     except Exception as _gate_err:  # pragma: no cover
         if isinstance(result, dict):
@@ -18901,7 +19158,8 @@ def well_validate_vitality(
     return _inject_apex(result, "well_validate_vitality")
 
 
-@mcp.tool()
+# @mcp.tool() REMOVED (T04 WELL-REALITY-CLOSURE-20261212): v1-era tool, same
+# hidden-callable ABI leak class. Plain function kept for internal callers.
 def well_assess_livelihood(
     mode: str = "role",  # CHAOS FIX: "human" not in VALID_MODES ["role","meaning","dignity","population"]; first implemented
     subject: str | None = None,
@@ -19401,13 +19659,19 @@ def well_assess_reliability(
 
     from contracts.enrich_well import build_metabolic_output
 
-    return build_metabolic_output(
+    result = build_metabolic_output(
         tool_name="well_assess_reliability",
         internal_result=internal,
     )
+    # T01: the same machine block diagnose and recommend publish, from the same scorer.
+    if isinstance(result, dict) and mode in ("health", "machine", "vitals"):
+        result["m_well"] = _mwell_block(_read_machine_state_snapshot())
+    return result
 
 
-@mcp.tool()
+# @mcp.tool() REMOVED (T04 WELL-REALITY-CLOSURE-20261212): v1-era tool, same
+# hidden-callable ABI leak class (returned unscaled flux 2.7 on a 0-1 contract).
+# Plain function kept for internal callers; see _compute_metabolic_flux.
 def well_compute_metabolic_flux(
     mode: str = "compute",
     force_recompute: bool = False,
@@ -21016,7 +21280,8 @@ def well_registry_status(
         "missing_public_tools": missing_public_tools,
         "unexpected_public_tools": unexpected_public_tools,
         "alias_conflicts": alias_conflicts,
-        "verdict": verdict,
+        "registry_state": verdict,
+        "signal": _verdict_to_signal(verdict),
         "migration": migration,
         "well_version": WELL_VERSION,
         "measurement_boundary": "/root/AAA/docs/MEASUREMENT_BOUNDARY_CONTRACT.md",
@@ -21048,7 +21313,8 @@ def well_registry_status(
             "missing_public_tools_count": len(payload["missing_public_tools"]),
             "unexpected_public_tools_count": len(payload["unexpected_public_tools"]),
             "alias_conflicts_count": len(payload["alias_conflicts"]),
-            "verdict": payload["verdict"],
+            "registry_state": payload["registry_state"],
+            "signal": payload["signal"],
             "migration": payload["migration"],
             "well_version": payload.get("well_version"),
             "authority": "ADVISORY_ONLY",
@@ -22347,7 +22613,8 @@ def well_sense_substrate(
 
                 gate = _vitality_gate(sensor_data=signals)
                 out["vitality_gate"] = {
-                    "verdict": gate.get("verdict"),
+                    "readiness": gate.get("readiness", gate.get("verdict")),
+                    "signal": gate.get("signal", "UNKNOWN"),
                     "weakest_substrate": gate.get("weakest_substrate"),
                     "peace_condition": gate.get("peace_condition"),
                     "H_WELL": (gate.get("H_WELL") or {}).get("state"),
