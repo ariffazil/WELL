@@ -22,6 +22,24 @@ holds: biometric telemetry never on public or extended A2A cards
 
 ### Truth about readiness.
 
+**Declared role** [![Authority: REFLECT_ONLY](https://img.shields.io/badge/authority-REFLECT__ONLY-3fbf7f?style=flat-square)](#the-invariant) [![License](https://img.shields.io/github/license/ariffazil/WELL?style=flat-square)](./LICENSE) [![Python](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fariffazil/WELL%2Fmain%2Fpyproject.toml&query=%24.project.requires-python&label=python&style=flat-square)](./pyproject.toml)
+
+**Checked by machines** [![CI](https://img.shields.io/github/actions/workflow/status/ariffazil/WELL/agentic-ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/ariffazil/WELL/actions/workflows/agentic-ci.yml) [![governance gate](https://img.shields.io/github/actions/workflow/status/ariffazil/WELL/governance-gate.yml?branch=main&label=governance%20gate&style=flat-square)](https://github.com/ariffazil/WELL/actions/workflows/governance-gate.yml) [![uv lock](https://img.shields.io/github/actions/workflow/status/ariffazil/WELL/ci-uv-lock-invariant.yml?branch=main&label=uv%20lock&style=flat-square)](https://github.com/ariffazil/WELL/actions/workflows/ci-uv-lock-invariant.yml) [![routing](https://img.shields.io/github/actions/workflow/status/ariffazil/WELL/repo-routing-validation.yml?branch=main&label=routing&style=flat-square)](https://github.com/ariffazil/WELL/actions/workflows/repo-routing-validation.yml) [![repo hygiene](https://img.shields.io/github/actions/workflow/status/ariffazil/WELL/repo-hygiene-weekly.yml?branch=main&label=repo%20hygiene&style=flat-square)](https://github.com/ariffazil/WELL/actions/workflows/repo-hygiene-weekly.yml) [![image publish](https://img.shields.io/github/actions/workflow/status/ariffazil/WELL/publish-image.yml?branch=main&label=image%20publish&style=flat-square)](https://github.com/ariffazil/WELL/actions/workflows/publish-image.yml) [![Public health](https://img.shields.io/website?url=https%3A%2F%2Fwell.arif-fazil.com%2Fhealth&label=public%20health&style=flat-square)](https://well.arif-fazil.com/health)
+
+**Repository activity** [![Issues](https://img.shields.io/github/issues/ariffazil/WELL?style=flat-square)](https://github.com/ariffazil/WELL/issues) [![Pull requests](https://img.shields.io/github/issues-pr/ariffazil/WELL?style=flat-square)](https://github.com/ariffazil/WELL/pulls) [![Last commit](https://img.shields.io/github/last-commit/ariffazil/WELL/main?style=flat-square)](https://github.com/ariffazil/WELL/commits/main) [![Commits per month](https://img.shields.io/github/commit-activity/m/ariffazil/WELL?style=flat-square)](https://github.com/ariffazil/WELL/commits/main)
+
+<sub>The authority badge states a design limit, not a measurement. The rest are read live from GitHub or the public health endpoint. Red and grey stay visible on purpose. WELL publishes no personal readings: live counts and state are in [Current verified state](#current-verified-state).</sub>
+
+## In 30 seconds
+
+| | |
+|---|---|
+| **The problem** | People and machines run past their limits before anyone notices, and a system that ignores that makes worse decisions. |
+| **What WELL does** | Reflects readiness back to the operator: how rested and loaded the human and the machines are, with the age and confidence of every reading stated. |
+| **Who decides** | The operator. WELL holds a mirror, not a veto. arifOS judges; WELL never blocks or approves anything. |
+| **Try it** | `curl -s https://well.arif-fazil.com/health` (read-only, no personal data). |
+| **What is not proven yet** | Human readings are self-reported until a sensor feeds them in. See [What is not yet proven](#what-is-not-yet-proven). |
+
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
 <!-- LANE 1: THE 60-SECOND HUMAN HORIZON                                     -->
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
@@ -115,12 +133,6 @@ status:
 
 [30-second proof](#30-second-proof) · [What it does](#what-it-does) · [Current verified state](#current-verified-state) · [Known gaps](#evidence--known-gaps) · [Security](./SECURITY.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/ariffazil/WELL/agentic-ci.yml?label=CI&style=flat-square)](./.github/workflows/agentic-ci.yml)
-[![MCP](https://img.shields.io/badge/MCP-Streamable_HTTP-00b894?style=flat-square&logo=modelcontextprotocol&logoColor=white)](https://modelcontextprotocol.io)
-[![Authority](https://img.shields.io/badge/authority-REFLECT__ONLY-3fbf7f?style=flat-square)](#the-invariant)
-[![Security](https://img.shields.io/badge/security-policy-d4a853?style=flat-square)](./SECURITY.md)
-[![License](https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square)](./LICENSE)
-
 | Audience | What you get |
 |---|---|
 | **Human** | An honest readiness mirror — sleep, fatigue, energy and machine pressure, with the confidence and age of every reading spelled out |
@@ -131,6 +143,10 @@ status:
 Live: `https://well.arif-fazil.com` · MCP `:18083` · sister organs [arifOS](https://github.com/ariffazil/arifOS) · [A-FORGE](https://github.com/ariffazil/A-FORGE) · [arifFlow](https://github.com/ariffazil/arifFLOW) · [FRAME](https://github.com/ariffazil/FRAME) · [CHRON](https://github.com/ariffazil/CHRON)
 
 ---
+
+## Where WELL sits in the loop
+
+The federation loop is: human purpose, [arifOS](https://github.com/ariffazil/arifOS#how-the-federation-works) judges, [A-FORGE](https://github.com/ariffazil/A-FORGE#the-loop-with-arifos) executes, then [FRAME](https://github.com/ariffazil/FRAME#where-frame-sits-in-the-loop) and [CHRON](https://github.com/ariffazil/CHRON#where-chron-sits-in-the-loop) check what happened. WELL sits beside the loop, not in it: it tells the operator, before a heavy decision, how much capacity is left. The design lets A-FORGE adapt execution intensity to that reading (the WELL-FORGE bridge). Whether any real execution has changed because of a WELL reading is not measured in this repository.
 
 ## What works today
 
