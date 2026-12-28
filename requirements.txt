@@ -25,7 +25,7 @@
 # a getattr/None guard, so the code is correct under both mcp 1.x and 2.x.
 #
 # fastapi is intentionally ABSENT: WELL neither declares nor installs it.
-mcp==2.3.0
+mcp==2.4.1
 fastmcp==4.2.6
 fastmcp-slim==4.2.6
 pydantic==2.14.4
