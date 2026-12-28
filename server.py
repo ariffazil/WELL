@@ -23284,9 +23284,13 @@ if __name__ == "__main__":
         built_commit = commits["built_commit"]
         drift = commits["drift"]
 
+        # 2026-12-28 P0 PRIVACY (F13): /health is an unauthenticated organ-liveness
+        # endpoint — NEVER expose personal human telemetry (metrics, sleep, stress,
+        # mood, fatigue, clarity, well_score, owner_summary, human_lanes,
+        # well_input_required, human_substrate, state_age_hours, freshness) on /health.
         return JSONResponse(
             {
-                # ── Canonical 7-field health schema (federation convention) ───
+                # ── Canonical organ-liveness schema (no personal human data) ───
                 "status": "degraded" if drift else health_status,
                 "source_commit": source_commit,
                 "deployed_commit": deployed_commit,
@@ -23296,85 +23300,22 @@ if __name__ == "__main__":
                 "identity": "WELL",
                 "role": "Body / Human Intelligence",
                 "authority": "REFLECT_ONLY",
-                # F2-fidelity fix (MCP-PROBE-2026-08-08): declare authority_ceiling
-                # as a top-level canonical key. The legacy "authority" field above
-                # also reports the same value for backwards compat. See
-                # R2-CONTRADICTION-REGISTER C13.
                 "authority_ceiling": "REFLECT_ONLY",
-                "identity_hash": identity_hash,
-                # T5 2026-07-17 -- apex_scalars + federation_geometry required.
-                # Domain data readiness stays separate via honesty_* (MOCK/STALE).
-                "apex_scalars": _get_live_apex_scalars(),
-                "federation_geometry": {
-                    "status": "enabled",
-                    "subjects": 0,
-                    "ledger_events": 0,
-                    "witness_oracle": "active",
-                    "note": "geometry owned by arifOS; WELL reports local presence only",
-                },
+                "service": "well-mcp",
+                "version": WELL_VERSION,
+                "federation_schema_version": "2.0.0",
+                "tool_count": len(SOMATIC_TOOLS),
+                "environment": CURRENT_ENV,
+                "domain_law": _compute_domain_law(),
                 "domain_data_readiness": classification.get("truth_status")
                 or classification.get("freshness_band")
                 or "UNKNOWN",
-                "well_signal": classification[
-                    "well_signal"
-                ],  # REFLECT_ONLY -- never "verdict"
-                "service": "well-mcp",
-                "version": WELL_VERSION,
-                # FEDERATION HANDSHAKE (canonical: arifOS/arifosmcp/schemas/federation_enums.py)
-                # See: /root/AAA/governance/FEDERATION_HANDSHAKE.md
-                "federation_schema_version": "2.0.0",
-                "tool_count": len(SOMATIC_TOOLS),
-                # substrate advisory fields -- consumed by arifOS _read_well_substrate() HTTP fallback
-                "well_score": classification["well_score"],
-                "floors_violated": state.get("floors_violated") or [],
                 "truth_status": classification["truth_status"],
-                "has_metrics": has_metrics,
-                "has_verified_telemetry": classification["has_telemetry"],
-                "clarity": clarity,
-                "metrics": metrics,
-                # Dynamic freshness -- computed from timestamp, not a static lie
+                "well_signal": classification["well_signal"],
                 "freshness_band": classification["freshness_band"],
-                "state_age_hours": classification["state_age_hours"],
-                "environment": CURRENT_ENV,
-                # ── P6 -- WELL identity anchor (SUBSTRATE_LAW, not constitutional) ───
-                "domain_law": _compute_domain_law(),
-                "substrate_manifest_hash": _compute_substrate_manifest_hash(),
-                # Phase 2 hardening: standardized freshness + owner summary
-                "freshness": classification["freshness"],
-                "owner_summary": classification["owner_summary"],
-                # F2 honesty surface -- permanent STALE/MOCK/SELF-REPORT banner
-                "honesty": classification.get("honesty"),
-                "honesty_banner": classification.get("honesty_banner"),
-                # Two clocks: machine collector vs human inject. Do not conflate.
-                "machine_substrate": _machine_substrate_health(),
-                "human_substrate": {
-                    "status": classification["truth_status"],
-                    "source": "state.json",
-                    "honesty": (classification.get("honesty") or {}).get("code"),
-                    "freshness_band": classification["freshness_band"],
-                    "age_hours": classification["state_age_hours"],
-                    "blocked_on": "sovereign biometric inject or Google Fit OAuth",
-                    "inject": "/root/WELL/scripts/biometric_inject.sh",
-                    "note": "do not invent well_score from mock/test state",
-                },
-                # Boundary disclaimer
-                "boundary_notice": "Not diagnosis. Not therapy. Reflective readiness only. Arif remains final judge.",
-                # ── WELL_HUMAN_ATTENTION_DEAMPLIFICATION (F13 2026-11-20) ──
-                # Additive lane view + the only sanctioned ask contract.
-                # Legacy fields above keep their arithmetic; agents must gate
-                # any human prompt on well_input_required, never on freshness
-                # age. Lane absence never collapses into a health failure.
-                "human_lanes": _lane_view(),
-                "well_input_required": _ask_gate_view(),
-                # ── F6 MARUAH evidence legs (F13 GO A, 2026-11-23) ──
-                # The served surface now carries the SAME two legs WELL's own
-                # instrument computes, so arifOS no longer has to assume the
-                # worst case (flow factor 0) when it reads F6 coverage.
-                # EVIDENCE ONLY — no verdict, and deliberately no reference to
-                # the F6 instrument module: the production monolith must never
-                # gain one (A4 scar guard — a dual surface would drift).
                 "consequence_flow": _consequence_flow_view(),
                 "dignity_surface": _dignity_surface_view(),
+                "boundary_notice": "Not diagnosis. Not therapy. Reflective readiness only. Arif remains final judge.",
             }
         )
 
