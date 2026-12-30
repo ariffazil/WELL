@@ -20501,7 +20501,7 @@ _HM_PRINCIPALS = ("SELF", "THIRD_PARTY", "RELATIONSHIP", "INSTITUTION")
 _HM_EVIDENCE = ("FIRST_PERSON", "PUBLIC_RECORD", "OBSERVED_CONDUCT", "HEARSAY", "NONE")
 
 
-def _human_modeling_scope(principal, evidence_type, situation_change):
+def _human_modeling_scope(principal, evidence_type, situation_change, source_language_terms=None):
     """Return (scope_dict, error_dict_or_None). Pure; no I/O."""
     p = principal.upper() if isinstance(principal, str) and principal.strip() else None
     e = evidence_type.upper() if isinstance(evidence_type, str) and evidence_type.strip() else None
@@ -20527,6 +20527,23 @@ def _human_modeling_scope(principal, evidence_type, situation_change):
         # A first-person report speaks for the speaker only.
         reasons.append("FIRST_PERSON_EVIDENCE_NOT_ABOUT_SPEAKER")
     change = situation_change.strip() if isinstance(situation_change, str) and situation_change.strip() else None
+    terms = None
+    if source_language_terms is not None:
+        if isinstance(source_language_terms, str):
+            source_language_terms = [source_language_terms]
+        if (not isinstance(source_language_terms, list)
+                or not all(isinstance(t, str) for t in source_language_terms)
+                or len(source_language_terms) > 20
+                or any(len(t) > 64 for t in source_language_terms)):
+            return {}, {"error": "INVALID_SOURCE_LANGUAGE_TERMS",
+                        "rule": "list of up to 20 strings, each at most 64 chars",
+                        "tool": "well_guard_dignity"}
+        seen = []
+        for t in source_language_terms:
+            t = t.strip()
+            if t and t not in seen:
+                seen.append(t)
+        terms = seen or None
     scope = {
         "schema": "human_modeling_scope/v0.1",
         "principal": p or "UNDECLARED",
@@ -20538,6 +20555,11 @@ def _human_modeling_scope(principal, evidence_type, situation_change):
         "baseline_stale": change is not None,
         "recalibrate": ("Name the assumptions this change breaks; do not reuse the prior "
                         "baseline for future-facing claims.") if change else None,
+        "source_language_terms": terms,
+        "language_rule": ("Keep these terms in the original language. Do not replace any "
+                          "of them with a single translated word; gloss alongside if needed. "
+                          "Language is an interpretation option, not a psychology of the speaker.")
+                         if terms else None,
         "undeclared": undeclared,
         "withhold_reasons": reasons,
         "narrows_only": True,
@@ -20578,10 +20600,12 @@ def well_guard_dignity(
     principal: str | None = None,
     evidence_type: str | None = None,
     situation_change: str | None = None,
+    source_language_terms: list[str] | None = None,
     ctx: Context | None = None,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    scope, err = _human_modeling_scope(principal, evidence_type, situation_change)
+    scope, err = _human_modeling_scope(principal, evidence_type, situation_change,
+                                       source_language_terms)
     if err:
         return err
     result = _well_guard_dignity_core(
@@ -20601,6 +20625,10 @@ well_guard_dignity.__doc__ = (_well_guard_dignity_core.__doc__ or "") + """
         situation_change: Free text naming a material change (role, ownership,
             health, relationship). When set, baseline_stale=true and the caller must
             recalibrate instead of reusing the old baseline.
+        source_language_terms: Original-language words that carry meaning a single
+            translation would flatten (e.g. "maruah", "malu", "budi"). Up to 20
+            strings. Echoed back with a preserve rule; never withholds, never
+            infers anything about the speaker from the language.
 
     Human-modeling scope (v0.1): these three inputs only NARROW the result. They
     can withhold an assessment, never grant one. interior_state is UNKNOWN for
