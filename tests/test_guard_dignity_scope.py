@@ -64,3 +64,20 @@ def test_situation_change_marks_baseline_stale():
 def test_invalid_enum_errors():
     assert server.well_guard_dignity(**BASE, principal="ALIEN")["error"] == "UNKNOWN_PRINCIPAL"
     assert server.well_guard_dignity(**BASE, evidence_type="vibes")["error"] == "UNKNOWN_EVIDENCE_TYPE"
+
+
+def test_source_language_terms_preserved():
+    r = server.well_guard_dignity(**BASE, source_language_terms=["maruah", "malu", "maruah", " "])
+    s = _scope(r)
+    assert s["source_language_terms"] == ["maruah", "malu"] and s["language_rule"]
+    assert _eligible(r) is True and r["signal"] == "consent_clear"
+
+
+def test_source_language_terms_absent_is_none():
+    s = _scope(server.well_guard_dignity(**BASE))
+    assert s["source_language_terms"] is None and s["language_rule"] is None
+
+
+def test_source_language_terms_invalid():
+    assert server.well_guard_dignity(**BASE, source_language_terms=["x" * 65])["error"] == "INVALID_SOURCE_LANGUAGE_TERMS"
+    assert server.well_guard_dignity(**BASE, source_language_terms=["a"] * 21)["error"] == "INVALID_SOURCE_LANGUAGE_TERMS"
