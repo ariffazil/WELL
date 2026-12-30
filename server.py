@@ -22878,6 +22878,16 @@ class OriginValidationMiddleware:
         "https://127.0.0.1",
     )
 
+    @classmethod
+    def _origin_allowed(cls, origin: str) -> bool:
+        """Exact origin match, optionally with an explicit port (no prefix bypass)."""
+        for p in cls.ALLOWED_ORIGIN_PREFIXES:
+            if origin == p:
+                return True
+            if origin.startswith(p + ":") and origin[len(p) + 1 :].isdigit():
+                return True
+        return False
+
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope.get("path", "").startswith("/mcp"):
             headers = dict(scope.get("headers", []))
@@ -22887,9 +22897,7 @@ class OriginValidationMiddleware:
                 if isinstance(origin_bytes, bytes)
                 else str(origin_bytes)
             )
-            if origin and not any(
-                origin.startswith(p) for p in self.ALLOWED_ORIGIN_PREFIXES
-            ):
+            if origin and not self._origin_allowed(origin):
                 await send(
                     {
                         "type": "http.response.start",
