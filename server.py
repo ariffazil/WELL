@@ -2725,6 +2725,13 @@ try:
 except Exception as _mw_exc:
     logger.warning("WellSessionValidationMiddleware failed to load: %s", _mw_exc)
 
+# SEC 2026-12-30: anonymous-caller lock for non-read tools. Deliberately NOT
+# wrapped in try/except -- if this fails, the server must fail to start.
+from well_anon_tool_lock import AnonToolLockMiddleware as _AnonToolLock
+
+mcp.add_middleware(_AnonToolLock())
+logger.info("AnonToolLockMiddleware armed -- well_check_repair/well_classify_substrate need operator bearer")
+
 # Completions CANCELLED 2026-07-09 -- agent surface uses full tool JSON.
 
 # ── well_mcp canon surface wiring (2026-06-27) ─────────────────────────────────
