@@ -6,6 +6,7 @@ answer depends on the state, even when it repeats no reading.
 import asyncio
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -82,11 +83,27 @@ def _flat(value, path=""):
     return {path: value}
 
 
+# A response-generation timestamp is not operator state: it changes every call,
+# and a short-lived cache can freeze it within one state so it straddles a second
+# boundary across states and looks state-dependent. Exclude a field only when its
+# value is an ISO-8601 timestamp in BOTH states -- the operator's readings are
+# numbers and floor labels, never timestamps, so this hides no real reading.
+_TS_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d")
+
+
+def _is_timestamp(v):
+    return isinstance(v, str) and bool(_TS_RE.match(v))
+
+
 def _depends(seen):
     """Fields that hold still when asked twice and change with the state."""
     (g1, g2), (b1, b2) = seen
     steady = {f for f in set(g1) | set(b1) if g1.get(f) == g2.get(f) and b1.get(f) == b2.get(f)}
-    return {f for f in steady if g1.get(f) != b1.get(f)}
+    return {
+        f for f in steady
+        if g1.get(f) != b1.get(f)
+        and not (_is_timestamp(g1.get(f)) and _is_timestamp(b1.get(f)))
+    }
 
 
 async def _ask(client, kind, name, args):
