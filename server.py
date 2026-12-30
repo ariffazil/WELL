@@ -17247,6 +17247,7 @@ async def well_classify_substrate(
         "bootstrap",
         "classify",
         "medical",
+        "scan",  # docstring + well_111_sense support it; was missing here
     ]
     if mode not in VALID_MODES:
         return {
