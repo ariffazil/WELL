@@ -248,12 +248,18 @@ def test_receipt_uses_the_transport_header_when_no_argument_is_passed(
         "raw_path": b"/mcp",
         "query_string": b"",
         "scheme": "http",
-        "headers": [(b"mcp-session-id", b"HEADER-SESSION-42")],
+        # SEC 2026-12-30 allowlist: the test tool is not in OPEN_TOOLS, so the
+        # HTTP caller must be an authorized operator.
+        "headers": [
+            (b"mcp-session-id", b"HEADER-SESSION-42"),
+            (b"authorization", b"Bearer test-operator-token"),
+        ],
         "client": ("127.0.0.1", 55555),
         "server": ("testserver", 80),
         "root_path": "",
     }
 
+    monkeypatch.setenv("WELL_OPERATOR_TOKEN", "test-operator-token")
     monkeypatch.setattr(
         "fastmcp.server.dependencies.get_http_request",
         lambda: Request(scope),
