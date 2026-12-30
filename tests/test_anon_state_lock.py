@@ -177,7 +177,8 @@ def test_operator_and_local_callers_still_get_everything(ask_all, http, token):
     # The method can see the state: everything it finds is what strangers are refused.
     depends = {q for q, (_, d) in got.items() if d}
     assert len(depends) > 15
-    assert not any(_is_open(*q) for q in depends)
+    offenders = sorted(q for q in depends if _is_open(*q))
+    assert not offenders, f"state-revealing yet open to anonymous: {offenders}"
 
 
 def test_every_open_name_exists(ask_all):
