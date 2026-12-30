@@ -22878,6 +22878,28 @@ class OriginValidationMiddleware:
         "https://127.0.0.1",
     )
 
+    def _origin_allowed(self, origin: str) -> bool:
+        """Exact scheme+host DNS-rebinding guard (was prefix `startswith`)."""
+        from urllib.parse import urlsplit
+
+        parsed = urlsplit(origin)
+        scheme = (parsed.scheme or "").lower()
+        host = (parsed.hostname or "").lower()
+        if not scheme or not host:
+            return False
+        for entry in self.ALLOWED_ORIGIN_PREFIXES:
+            cand = entry.lower()
+            if "://*." in cand:
+                entry_scheme, wild = cand.split("://", 1)
+                domain = wild[2:]
+                if scheme == entry_scheme and (host == domain or host.endswith("." + domain)):
+                    return True
+            elif "://" in cand:
+                entry_scheme, entry_host = cand.split("://", 1)
+                if scheme == entry_scheme and host == entry_host:
+                    return True
+        return False
+
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope.get("path", "").startswith("/mcp"):
             headers = dict(scope.get("headers", []))
@@ -22887,9 +22909,7 @@ class OriginValidationMiddleware:
                 if isinstance(origin_bytes, bytes)
                 else str(origin_bytes)
             )
-            if origin and not any(
-                origin.startswith(p) for p in self.ALLOWED_ORIGIN_PREFIXES
-            ):
+            if origin and not self._origin_allowed(origin):
                 await send(
                     {
                         "type": "http.response.start",
