@@ -54,5 +54,14 @@ def test_unlocked_tool_stays_open(monkeypatch):
     assert _call("well_health_check").is_error is False
 
 
-def test_lock_set():
-    assert {"well_check_repair", "well_classify_substrate"} <= lock.LOCKED_TOOLS
+def test_allowlist():
+    for n in ["well_check_repair", "well_classify_substrate", "brand_new_tool"]:
+        assert lock.is_locked(n), n
+    for n in ["well_health_check", "well_assess_homeostasis", "well_registry_status"]:
+        assert not lock.is_locked(n), n
+
+
+def test_unlisted_new_tool_locked_over_http(monkeypatch):
+    monkeypatch.setattr(lock, "_bearer_from_request", lambda: (True, None))
+    monkeypatch.setenv(lock.TOKEN_ENV, "s3cret")
+    assert lock.is_authorized("brand_new_tool") is False

@@ -5,7 +5,9 @@ session guard accepts any session id. So "has a session" != "is authenticated".
 KVM4 review (2026-12-30) showed anonymous calls to these tools returned real
 results.
 
-Rule (fail-closed):
+Rule (fail-closed, ALLOWLIST since 2026-12-30 "lulus senarai"):
+  - Tools in OPEN_TOOLS (audited read-only) are open to anonymous callers.
+  - Every other tool is locked, including tools added later.
   - Over HTTP, a locked tool runs ONLY with `Authorization: Bearer <token>`
     matching env $WELL_OPERATOR_TOKEN (constant-time compare).
   - If $WELL_OPERATOR_TOKEN is unset or empty, every HTTP call to a locked tool is refused.
@@ -24,7 +26,18 @@ from fastmcp.server.middleware import Middleware
 logger = logging.getLogger(__name__)
 
 TOKEN_ENV = "WELL_OPERATOR_TOKEN"
-LOCKED_TOOLS: frozenset[str] = frozenset({"well_check_repair", "well_classify_substrate"})
+# Audited read-only tools open to anonymous callers (Arif "lulus senarai" 2026-12-30).
+OPEN_TOOLS: frozenset[str] = frozenset({
+    "well_machine_diagnose", "well_machine_recommend", "well_trace_lineage",
+    "well_assess_homeostasis",  # NOTE: appends a Reality Ledger row per call
+    "well_validate_vitality", "well_assess_reliability", "well_guard_dignity",
+    "well_registry_status",
+    "well_health_check",  # internal diagnostic, session-exempt, not in tools/list
+})
+
+
+def is_locked(tool_name: str) -> bool:
+    return tool_name not in OPEN_TOOLS
 
 
 def _bearer_from_request() -> tuple[bool, str | None]:
@@ -42,7 +55,7 @@ def _bearer_from_request() -> tuple[bool, str | None]:
 
 
 def is_authorized(tool_name: str) -> bool:
-    if tool_name not in LOCKED_TOOLS:
+    if not is_locked(tool_name):
         return True
     is_http, token = _bearer_from_request()
     if not is_http:
