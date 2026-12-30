@@ -15,6 +15,7 @@ Rule (fail-closed, ALLOWLIST since 2026-12-30 "lulus senarai"):
   - The operator's state follows the same rule. OPEN_MODES, OPEN_RESOURCES and
     OPEN_PROMPTS answer the same whatever that state is. Every other mode of
     those tools, resource and prompt, including one added later, is locked.
+  - Plain web routes ask is_outside_visitor() before showing the operator's state.
 Refusal: TOOL_LOCKED, RESOURCE_LOCKED or PROMPT_LOCKED (still listed; honest
 surface).
 """
@@ -88,14 +89,24 @@ def _bearer_from_request() -> tuple[bool, str | None]:
     return True, None
 
 
-def _operator_or_local() -> bool:
-    is_http, token = _bearer_from_request()
-    if not is_http:
-        return True
+def _is_operator(token: str | None) -> bool:
     expected = os.environ.get(TOKEN_ENV, "")
     if not expected or not token:
         return False
     return hmac.compare_digest(token.encode(), expected.encode())
+
+
+def _operator_or_local() -> bool:
+    is_http, token = _bearer_from_request()
+    return not is_http or _is_operator(token)
+
+
+def is_outside_visitor(headers) -> bool:
+    """A web request that came through the public proxy without the operator's token."""
+    if "x-forwarded-for" not in headers and "cf-connecting-ip" not in headers:
+        return False
+    scheme, _, token = headers.get("authorization", "").partition(" ")
+    return scheme.lower() != "bearer" or not _is_operator(token.strip())
 
 
 def is_authorized(tool_name: str, mode: str | None = None) -> bool:

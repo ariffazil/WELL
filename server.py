@@ -2728,6 +2728,7 @@ except Exception as _mw_exc:
 # SEC 2026-12-30: anonymous-caller lock for non-read tools. Deliberately NOT
 # wrapped in try/except -- if this fails, the server must fail to start.
 from well_anon_tool_lock import AnonToolLockMiddleware as _AnonToolLock
+from well_anon_tool_lock import is_outside_visitor as _is_outside_visitor
 
 mcp.add_middleware(_AnonToolLock())
 logger.info("AnonToolLockMiddleware armed -- well_check_repair/well_classify_substrate need operator bearer")
@@ -23327,7 +23328,11 @@ if __name__ == "__main__":
                 or classification.get("freshness_band")
                 or "UNKNOWN",
                 "truth_status": classification["truth_status"],
-                "well_signal": classification["well_signal"],
+                **(
+                    {}
+                    if _is_outside_visitor(request.headers)
+                    else {"well_signal": classification["well_signal"]}
+                ),
                 "freshness_band": classification["freshness_band"],
                 "consequence_flow": _consequence_flow_view(),
                 "dignity_surface": _dignity_surface_view(),

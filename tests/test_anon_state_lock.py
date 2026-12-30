@@ -5,7 +5,14 @@ answer depends on the state, even when it repeats no reading.
 """
 import asyncio
 import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from fastmcp import Client
@@ -47,7 +54,8 @@ def _write_state(folder, truth, good):
     }
     state = {
         "timestamp": now, "truth_status": truth, "well_score": score,
-        "floors_violated": floors, "metrics": metrics,
+        "floors_violated": floors, "metrics": metrics, "operator_id": "arif",
+        "identity": "WELL", "role": "Body / Human Intelligence", "authority": "REFLECT_ONLY",
     }
     events = [
         {
@@ -72,6 +80,13 @@ def _flat(value, path=""):
     if isinstance(value, list):
         return {k: v for i, item in enumerate(value) for k, v in _flat(item, f"{path}[{i}]").items()}
     return {path: value}
+
+
+def _depends(seen):
+    """Fields that hold still when asked twice and change with the state."""
+    (g1, g2), (b1, b2) = seen
+    steady = {f for f in set(g1) | set(b1) if g1.get(f) == g2.get(f) and b1.get(f) == b2.get(f)}
+    return {f for f in steady if g1.get(f) != b1.get(f)}
 
 
 async def _ask(client, kind, name, args):
@@ -130,10 +145,7 @@ def ask_all(monkeypatch, tmp_path):
                 if refusal is not None:
                     out[key] = (refusal, False)
                     continue
-                (g1, g2), (b1, b2) = seen
-                fields = set(g1) | set(b1)
-                steady = {f for f in fields if g1.get(f) == g2.get(f) and b1.get(f) == b2.get(f)}
-                out[key] = (None, any(g1.get(f) != b1.get(f) for f in steady))
+                out[key] = (None, bool(_depends(seen)))
         return out
 
     def run(http, token, truth="VERIFIED"):
@@ -182,3 +194,57 @@ def test_anything_new_is_locked_until_someone_opens_it(monkeypatch):
     assert lock.is_authorized("well_trace_lineage", "") is False
     assert lock.is_resource_authorized("well://brand/new") is False
     assert lock.is_prompt_authorized("prompt_brand_new") is False
+
+
+def test_no_web_page_shown_to_a_stranger_depends_on_the_operator(tmp_path):
+    """Starts the server as production does: an earlier /health filter sat in a handler nobody served."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    env = {
+        **os.environ, "HOST": "127.0.0.1", "PORT": str(port), lock.TOKEN_ENV: "s3cret",
+        "WELL_STATE_PATH": str(tmp_path / "state.json"),
+        "WELL_EVENTS_PATH": str(tmp_path / "events.jsonl"),
+        "WELL_VAULT_PATH": str(tmp_path / "ledger.jsonl"),
+    }
+    quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    process = subprocess.Popen(
+        [sys.executable, "server.py"], cwd=Path(server.__file__).parent, env=env, **quiet
+    )
+
+    def get(path, headers):
+        request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", headers=headers)
+        with urllib.request.urlopen(request, timeout=10) as reply:
+            return _flat(json.load(reply))
+
+    proxied = {"X-Forwarded-For": "203.0.113.9"}
+    callers = {
+        "stranger": proxied,
+        "stranger, other header": {"CF-Connecting-IP": "203.0.113.9"},
+        "wrong token": {**proxied, "Authorization": "Bearer wrong"},
+        "operator": {**proxied, "Authorization": "Bearer s3cret"},
+        "kernel on this machine": {},
+    }
+    try:
+        give_up = time.monotonic() + 90
+        while True:
+            try:
+                get("/health", {})
+                break
+            except OSError:
+                assert process.poll() is None and time.monotonic() < give_up
+                time.sleep(0.2)
+        found = {}
+        for who, headers in callers.items():
+            for path in ("/health", "/tools", "/api/build-info", "/.well-known/mcp.json"):
+                seen = []
+                for good in (True, False):
+                    _write_state(tmp_path, "VERIFIED", good)
+                    seen.append([get(path, headers) for _ in range(2)])
+                if _depends(seen):
+                    found[who, path] = _depends(seen)
+    finally:
+        process.terminate()
+        process.wait(20)
+    signal = {".well_signal"}
+    assert found == {("operator", "/health"): signal, ("kernel on this machine", "/health"): signal}
