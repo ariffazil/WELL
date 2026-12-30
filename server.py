@@ -20181,8 +20181,7 @@ def well_reflect_intelligence(
     )
 
 
-@mcp.tool()
-def well_guard_dignity(
+def _well_guard_dignity_core(
     mode: str = "consent",  # CHAOS FIX (Eureka 2026-05-26): "dignity" not in VALID_MODES; use first implemented
     subject: str | None = None,
     dignity_preservation: float | None = None,
@@ -20493,6 +20492,122 @@ def well_guard_dignity(
         "mode": mode,
         "valid": VALID_MODES,
     }
+
+
+# ── Human-modeling scope (2026-12-31, ADDITIVE, plan mcp-human-modeling-distill-v0.1 P0)
+# principal / evidence_type / situation_change can only NARROW what the core
+# guard returns: they may withhold an assessment, never grant one.
+_HM_PRINCIPALS = ("SELF", "THIRD_PARTY", "RELATIONSHIP", "INSTITUTION")
+_HM_EVIDENCE = ("FIRST_PERSON", "PUBLIC_RECORD", "OBSERVED_CONDUCT", "HEARSAY", "NONE")
+
+
+def _human_modeling_scope(principal, evidence_type, situation_change):
+    """Return (scope_dict, error_dict_or_None). Pure; no I/O."""
+    p = principal.upper() if isinstance(principal, str) and principal.strip() else None
+    e = evidence_type.upper() if isinstance(evidence_type, str) and evidence_type.strip() else None
+    if p is not None and p not in _HM_PRINCIPALS:
+        return {}, {"error": "UNKNOWN_PRINCIPAL", "valid": list(_HM_PRINCIPALS),
+                    "tool": "well_guard_dignity", "received": principal}
+    if e is not None and e not in _HM_EVIDENCE:
+        return {}, {"error": "UNKNOWN_EVIDENCE_TYPE", "valid": list(_HM_EVIDENCE),
+                    "tool": "well_guard_dignity", "received": evidence_type}
+    reasons: list[str] = []
+    # Undeclared is reported, not withheld (backward compatible for existing
+    # callers); the claim_class gate still fails closed on its own.
+    undeclared = [n for n, v in (("principal", p), ("evidence_type", e)) if v is None]
+    if e in ("HEARSAY", "NONE"):
+        reasons.append(f"EVIDENCE_INSUFFICIENT:{e}")
+    if p == "SELF" and e == "FIRST_PERSON":
+        interior = "AS_REPORTED_ONLY"
+    elif p == "INSTITUTION":
+        interior = "NOT_APPLICABLE"
+    else:
+        interior = "UNKNOWN"
+    if e == "FIRST_PERSON" and p not in (None, "SELF"):
+        # A first-person report speaks for the speaker only.
+        reasons.append("FIRST_PERSON_EVIDENCE_NOT_ABOUT_SPEAKER")
+    change = situation_change.strip() if isinstance(situation_change, str) and situation_change.strip() else None
+    scope = {
+        "schema": "human_modeling_scope/v0.1",
+        "principal": p or "UNDECLARED",
+        "evidence_type": e or "UNDECLARED",
+        "interior_state": interior,
+        "interior_rule": "Third-party private feelings, motives and intent stay UNKNOWN; "
+                         "first-person consent opens only what was reported.",
+        "situation_change": change,
+        "baseline_stale": change is not None,
+        "recalibrate": ("Name the assumptions this change breaks; do not reuse the prior "
+                        "baseline for future-facing claims.") if change else None,
+        "undeclared": undeclared,
+        "withhold_reasons": reasons,
+        "narrows_only": True,
+    }
+    return scope, None
+
+
+def _apply_scope(result, scope):
+    """Attach scope; withhold assessment if scope says so. Never grants eligibility."""
+    if not isinstance(result, dict) or "error" in result:
+        return result
+    obs = result.get("observation")
+    inner = obs.get("observation") if isinstance(obs, dict) else None
+    withhold = bool(scope["withhold_reasons"])
+    if isinstance(obs, dict):
+        obs["human_modeling_scope"] = scope
+    else:
+        result["human_modeling_scope"] = scope
+    if withhold:
+        is_safety = result.get("signal") in ("consent_at_risk", "boundary_at_risk")
+        if isinstance(inner, dict) and "assessment_eligible" in inner:
+            inner["assessment_eligible"] = False
+        if not is_safety:  # at-risk safety outputs are never softened or hidden
+            result["signal"] = "assessment_withheld"
+        scope["assessment_withheld"] = True
+    else:
+        scope["assessment_withheld"] = False
+    return result
+
+
+def well_guard_dignity(
+    mode: str = "consent",
+    subject: str | None = None,
+    dignity_preservation: float | None = None,
+    coercion_signals: list[str] | None = None,
+    reductionism_risk: float | None = None,
+    claim_class: str | None = None,
+    principal: str | None = None,
+    evidence_type: str | None = None,
+    situation_change: str | None = None,
+    ctx: Context | None = None,
+    actor_id: str | None = None,
+) -> dict[str, Any]:
+    scope, err = _human_modeling_scope(principal, evidence_type, situation_change)
+    if err:
+        return err
+    result = _well_guard_dignity_core(
+        mode=mode, subject=subject, dignity_preservation=dignity_preservation,
+        coercion_signals=coercion_signals, reductionism_risk=reductionism_risk,
+        claim_class=claim_class, ctx=ctx, actor_id=actor_id,
+    )
+    return _apply_scope(result, scope)
+
+
+well_guard_dignity.__doc__ = (_well_guard_dignity_core.__doc__ or "") + """
+        principal: Who the sentence is about: SELF | THIRD_PARTY | RELATIONSHIP |
+            INSTITUTION. None = UNDECLARED (reported in scope, not withheld).
+        evidence_type: Basis of the sentence: FIRST_PERSON | PUBLIC_RECORD |
+            OBSERVED_CONDUCT | HEARSAY | NONE. HEARSAY or NONE withhold the
+            assessment; None is reported UNDECLARED. FIRST_PERSON about anyone other than SELF is withheld.
+        situation_change: Free text naming a material change (role, ownership,
+            health, relationship). When set, baseline_stale=true and the caller must
+            recalibrate instead of reusing the old baseline.
+
+    Human-modeling scope (v0.1): these three inputs only NARROW the result. They
+    can withhold an assessment, never grant one. interior_state is UNKNOWN for
+    THIRD_PARTY/RELATIONSHIP, AS_REPORTED_ONLY for SELF+FIRST_PERSON, and
+    NOT_APPLICABLE for INSTITUTION. At-risk safety signals are never softened.
+    """
+well_guard_dignity = mcp.tool()(well_guard_dignity)
 
 
 @mcp.tool()
