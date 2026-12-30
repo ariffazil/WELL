@@ -26,8 +26,8 @@
 #
 # fastapi is intentionally ABSENT: WELL neither declares nor installs it.
 mcp==2.4.1
-fastmcp==4.2.6
-fastmcp-slim==4.2.6
+fastmcp==4.2.11
+fastmcp-slim==4.2.11
 pydantic==2.14.4
 uvicorn==0.58.0
 starlette==1.11.2
