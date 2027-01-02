@@ -2143,6 +2143,10 @@ WELL_PUBLIC_ORIGINS: tuple[str, ...] = (
     "https://aaa.arif-fazil.com",
     "https://chatgpt.com",
     "https://chat.openai.com",
+    # Claude connectors — pending log evidence (2026-12-30)
+    "https://claude.ai",
+    "https://www.claude.ai",
+    "https://claude.com",
     # MCPJam Inspector — official MCP dev tool
     "https://app.mcpjam.com",
     "https://mcpjam.com",
@@ -23014,6 +23018,10 @@ class OriginValidationMiddleware:
         "https://aaa.arif-fazil.com",
         "https://chatgpt.com",
         "https://chat.openai.com",
+        # Claude connectors — pending log evidence (2026-12-30)
+        "https://claude.ai",
+        "https://www.claude.ai",
+        "https://claude.com",
         # MCPJam Inspector — official MCP dev tool
         "https://app.mcpjam.com",
         "https://mcpjam.com",

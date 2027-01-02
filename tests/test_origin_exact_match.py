@@ -12,3 +12,8 @@ def test_allowed(o):
                                "http://localhost.evil.example", "http://localhost:80x", "null", ""])
 def test_blocked(o):
     assert not M._origin_allowed(o)
+
+
+@pytest.mark.parametrize("o", ["https://claude.ai", "https://www.claude.ai", "https://claude.com"])
+def test_claude_allowed(o):
+    assert M._origin_allowed(o)
