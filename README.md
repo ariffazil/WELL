@@ -1,14 +1,14 @@
 <!-- SOT-MANIFEST
 owner: Muhammad Arif bin Fazil (F13 SOVEREIGN)
-federation_release: v2026.11.23
-last_verified: 2026-11-22T23:36:39Z
-source_commit: b88d9f2
-live_commit: b88d9f2 (v2026-11-23 runtime on host, /health source=built=deployed, drift=false)
-live_health: degraded (OBS 2026-11-18) — REFLECT_ONLY, no autonomy escalation (SELF_REPORT / EXPIRED)
-tools_live: 10 (canonical, live-reprobed 2026-11-22 via :18083 /health tool_count=10; names: well_assess_homeostasis, well_assess_reliability, well_check_repair, well_classify_substrate, well_guard_dignity, well_machine_diagnose, well_machine_recommend, well_registry_status, well_trace_lineage, well_validate_vitality)
+federation_release: v2026.12.31
+last_verified: 2026-12-31T01:41:40Z
+source_commit: f185862
+live_commit: f185862 (v2026-12-31, public /health source=built=deployed, drift=false; a dated observation, ask /health for now)
+live_health: healthy (OBS 2026-12-31, service status only) — REFLECT_ONLY, no autonomy escalation
+tools_live: 10 (canonical, live-reprobed 2026-12-31 via public MCP tools/list; names: well_assess_homeostasis, well_assess_reliability, well_check_repair, well_classify_substrate, well_guard_dignity, well_machine_diagnose, well_machine_recommend, well_registry_status, well_trace_lineage, well_validate_vitality)
 authority_ceiling: REFLECT_ONLY
 apex_zen: A2A delegates ⊥ MCP equips ⊥ ACT mutates ⊥ arifOS governs ⊥ F13 decides
-honesty: H-WELL is OPERATOR_REPORTED (SELF_REPORT/EXPIRED 5.9h) until wearable/biometric inject; M-WELL machine_state.json is separate
+honesty: H-WELL is OPERATOR_REPORTED until wearable/biometric inject; M-WELL machine_state.json is separate
 mesh: thermal observes KVM8 organs + KVM4 LiteLLM/OpenClaw/agentic stack — not extra judges
 truth_rule: live :18083/health + MCP tools/list beat any static count in prose
 holds: biometric telemetry never on public or extended A2A cards
@@ -140,18 +140,18 @@ status:
 | **Developer** | A Python FastMCP service you can run locally, a machine-telemetry collector, and remediation advice that routes to A-FORGE instead of running itself |
 | **Auditor** | [Current verified state](#current-verified-state) · [`docs/GOVERNANCE.md`](./docs/GOVERNANCE.md) · [`docs/BOUNDARY.md`](./docs/BOUNDARY.md) · [`llms.txt`](./llms.txt) · honesty doctrine below |
 
-Live: `https://well.arif-fazil.com` · MCP `:18083` · sister organs [arifOS](https://github.com/ariffazil/arifOS) · [A-FORGE](https://github.com/ariffazil/A-FORGE) · [arifFlow](https://github.com/ariffazil/arifFLOW) · [FRAME](https://github.com/ariffazil/FRAME) · [CHRON](https://github.com/ariffazil/CHRON)
+Live: `https://well.arif-fazil.com` · MCP `:18083` · sister organs [arifOS](https://github.com/ariffazil/arifOS) · [A-FORGE](https://github.com/ariffazil/A-FORGE) · [arifFlow](https://github.com/ariffazil/arifFLOW) · [FRAME](https://github.com/ariffazil/FRAME) · [CHRON](https://chron.arif-fazil.com/)
 
 ---
 
 ## Where WELL sits in the loop
 
-The federation loop is: human purpose, [arifOS](https://github.com/ariffazil/arifOS#how-the-federation-works) judges, [A-FORGE](https://github.com/ariffazil/A-FORGE#the-loop-with-arifos) executes, then [FRAME](https://github.com/ariffazil/FRAME#where-frame-sits-in-the-loop) and [CHRON](https://github.com/ariffazil/CHRON#where-chron-sits-in-the-loop) check what happened. WELL sits beside the loop, not in it: it tells the operator, before a heavy decision, how much capacity is left. The design lets A-FORGE adapt execution intensity to that reading (the WELL-FORGE bridge). Whether any real execution has changed because of a WELL reading is not measured in this repository.
+The federation loop is: human purpose, [arifOS](https://github.com/ariffazil/arifOS#how-the-federation-works) judges, [A-FORGE](https://github.com/ariffazil/A-FORGE#the-loop-with-arifos) executes, then [FRAME](https://github.com/ariffazil/FRAME#where-frame-sits-in-the-loop) and [CHRON](https://chron.arif-fazil.com/) check what happened. WELL sits beside the loop, not in it: it tells the operator, before a heavy decision, how much capacity is left. The design lets A-FORGE adapt execution intensity to that reading (the WELL-FORGE bridge). Whether any real execution has changed because of a WELL reading is not measured in this repository.
 
 ## What works today
 
 - **Machine substrate telemetry, collected and checked continuously.** The `well-machine-telemetry.timer` collector feeds `machine_state.json`; the mirror reports its freshness band (`FRESH` on host probe) instead of pretending old data is current.
-- **Honest degradation over fabricated certainty.** When verified sensor biometrics are absent, `has_verified_telemetry` stays `false`, the health surface reports `status: degraded` (`OPERATOR_REPORTED` / `SELF_REPORT`), and refuses to invent a synthetic `well_score`.
+- **Honest degradation over fabricated certainty.** When verified sensor biometrics are absent, `has_verified_telemetry` stays `false`, the reading is labelled as self-reported, and WELL refuses to invent a synthetic `well_score`.
 - **A live, governed MCP surface** — 10 Streamable HTTP MCP tools on `:18083/mcp` covering readiness assessment, machine diagnostics, dignity/consent guard, and substrate classification.
 - **Remediation advice that does not self-execute.** WELL recommends commands with a risk class; A-FORGE executes them under verdict — the ceiling is enforced by role, not by promise.
 
@@ -196,15 +196,11 @@ Full tool inventory: [`docs/WELL_TOOL_SURFACE.md`](./docs/WELL_TOOL_SURFACE.md) 
 
 ## Current verified state
 
-**Observed at: 2026-11-18T23:16:01Z** — method: `curl http://127.0.0.1:18083/health`, `curl https://well.arif-fazil.com/health`, and Streamable HTTP MCP `tools/list` on the production host.
+**Observed at: 2026-12-31T01:41:40Z** — method: `curl https://well.arif-fazil.com/health` and MCP `tools/list` on `https://well.arif-fazil.com/mcp`, both from outside the production host.
 
-- Organ status: `degraded` (`v2026-11-18`, live commit `b7a1b9a`) · authority ceiling `REFLECT_ONLY` · floors violated: none
+- Service status: `healthy` (`v2026-12-31`) · source, built and deployed commit all `f185862`, drift `false` · authority ceiling `REFLECT_ONLY`
 - Tool surface: **10 tools exposed** (`well_machine_diagnose`, `well_machine_recommend`, `well_classify_substrate`, `well_trace_lineage`, `well_assess_homeostasis`, `well_check_repair`, `well_validate_vitality`, `well_assess_reliability`, `well_guard_dignity`, `well_registry_status`)
-- Machine substrate: `healthy`, freshness `FRESH` (collector `well-machine-telemetry.timer`)
-- Human substrate: `OPERATOR_REPORTED`, honesty `SELF_REPORT`, freshness `fresh` (sovereign check-in, same-day at probe) · `has_verified_telemetry=false` · `well_score=0` (self-report lane live; sensor lane awaiting a device in mesh)
-- Honesty banner: `SELF-REPORT -- sovereign inject / presence assert. Not wearable sensor telemetry.`
-- Apex scalars on `:18083/health`: `G=0.5283`, `C_dark=0.1236`, `W3=0.4622`, `h=0.903`, `QDF=0.463` · `domain_data_readiness=OPERATOR_REPORTED` · `well_signal=WELL_OPERATOR_PRESENT`
-- Public health endpoint: `https://well.arif-fazil.com/health` (`200`, redacted summary `{"status":"degraded","organ":"WELL","version":"v2026-11-18"}`)
+- The operator's own readings are left out of this file on purpose. This section describes the service, not the person.
 
 Dynamic state is generated by probe. If this section conflicts with the live endpoint, the endpoint wins.
 
@@ -244,7 +240,7 @@ Each row names its own gap; repairing a claim by substituting a stronger one is 
 | Domain data readiness | Readiness claims lack a multi-sample dataset behind them | `OPERATOR_REPORTED` (probe 2026-11-19) — operator-attested, not dataset-backed |
 | Independent audit | Self-measurement is the only witness so far | **Open** — no external reviewer has published findings |
 | Stranger reproducibility | Run path documented here is maintainer-verified only | **Open** |
-| Tool-surface documentation drift | Older docs carried counts `22`/`31`; live MCP `tools/list` exposes **10** canonical tools (OBS 2026-11-18) | **Closed in README** — keep generated manifests synced by probe |
+| Tool-surface documentation drift | Older docs carried counts `22`/`31`; live MCP `tools/list` exposes **10** canonical tools (OBS 2026-12-31) | **Closed in README** — keep generated manifests synced by probe |
 
 Closed historical rows: [`docs/archive/`](./docs/archive/) (pre-doctrine README preserved at [`docs/archive/README-2026-10-16-pre-doctrine.md`](./docs/archive/README-2026-10-16-pre-doctrine.md)).
 
@@ -295,15 +291,15 @@ Threat model and disclosure policy: [`SECURITY.md`](./SECURITY.md). Dignity floo
 Built by Muhammad Arif bin Fazil.
 
 <!-- FEDERATION-STANDARD v2026-12-13 START :: 333-AGI federation alignment :: source: earlier audit rows kept as written + live probes 2026-12-13 :: previous: v2026-11-18 333-AGI audit :: source: live probes + git :: regenerate: re-run probe -->
-## 🔗 Federation Identity (verified 2026-11-18)
+## 🔗 Federation Identity (re-verified 2026-12-31)
 | Field | Value |
 |---|---|
 | Organ | `well` · CORE · domain_evidence |
 | Ports | 18083 |
 | Unit | well.service |
 | Authority ceiling | REFLECT_ONLY |
-| Live (SOT probe @2026-11-18) | UP (`degraded` — `OPERATOR_REPORTED` / `SELF_REPORT` expired) |
-| Origin `main` / Live commit | `02465de` / `b7a1b9a` |
+| Live (public probe 2026-12-31) | UP, service status `healthy`, `v2026-12-31` |
+| Live commit | `f185862` on 2026-12-31; ask `/health` (`deployed_commit`) for the current one |
 | Public Health / MCP | https://well.arif-fazil.com/health · https://well.arif-fazil.com/mcp |
 | Rollback | — |
 | Federation overview | The whole federation in plain language: [arifOS README](https://github.com/ariffazil/arifOS/blob/main/README.md), section "One federation, distinct responsibilities". The ratified boundaries are in [FEDERATION_CONTRACT.md](https://github.com/ariffazil/arifOS/blob/main/FEDERATION_CONTRACT.md). |
